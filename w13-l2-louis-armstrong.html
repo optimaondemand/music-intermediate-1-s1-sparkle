@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 2 · American Treasure: Louis Armstrong</title>
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="fall.css">
+<style>
+.life{list-style:none;padding:0;margin:14px 0;border-left:5px solid var(--gold)}
+.life li{position:relative;padding:8px 0 8px 20px}
+.life li::before{content:"";position:absolute;left:-12px;top:17px;width:14px;height:14px;border-radius:50%;background:var(--purple);border:3px solid #fff}
+.life b{color:var(--navy)}
+.nick{text-align:center;border:3px double var(--gold);border-radius:18px;background:#fffdf6;padding:12px;margin:14px 0;font-size:34px;font-weight:900;color:var(--navy)}
+.nick small{display:block;font-size:16px;font-weight:600}
+.endbank button{margin:5px}
+.endbank button.on{background:var(--green);color:#fff;border-color:var(--green)}
+</style></head>
+<body data-lesson="mi1s1-w13-l2">
+<header class="top"><div><div class="brand">OPTIMA ACADEMY ONLINE · MUSIC INTERMEDIATE I</div><h1><a href="index.html" title="Back to the Fall map">Lesson 2 · American Treasure: Louis Armstrong</a></h1><div class="meta">Week 13 · The Jazz Club · Lesson 2 of 3 · 10 points · about 20 minutes</div></div>
+<div class="tools"><button class="btn ghost" id="fs-btn">⛶ Full screen</button></div></header>
+<div class="progress"><div class="bar"><div class="fill"></div></div><nav class="path"></nav></div>
+<main>
+<div id="optima-read-aloud">
+<style>
+    #optima-read-aloud { background: linear-gradient(135deg, #E8F6FB 0%, #F4F9FC 100%); border: 1px solid #C5DCE5; border-left: 5px solid #2196D0; border-radius: 8px; padding: 14px 18px; margin: 0 0 20px 0; }
+    #optima-read-aloud .ora-kicker { font-size: 11px; color: #1B6A94; letter-spacing: 0.4px; margin-bottom: 10px; }
+    #optima-read-aloud .ora-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    #optima-read-aloud .ora-controls button { border-radius: 8px; padding: 8px 16px; font-size: 14px; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+    #ora-play { background: #0E1C42; color: #FFFFFF; border: 1.5px solid #0E1C42; }
+    #ora-play:hover:enabled { background: #1B2D5E; }
+    #ora-play:disabled { background: #D0D9E8; border-color: #D0D9E8; color: #6b7a99; cursor: default; }
+    #ora-stop { background: #FFFFFF; color: #0E1C42; border: 1.5px solid #D0D9E8; }
+    #ora-stop:hover:enabled { background: #F4F6FA; border-color: #55C8E8; }
+    #ora-stop:disabled { color: #999; border-color: #E4E9F2; cursor: default; }
+    #optima-read-aloud .ora-speed { font-size: 12px; color: #6b7a99; display: flex; align-items: center; gap: 6px; }
+    #ora-rate { font-family: inherit; font-size: 13px; color: #0E1C42; border: 1.5px solid #D0D9E8; border-radius: 6px; padding: 5px 8px; background: #FFFFFF; }
+    #ora-status { font-size: 12px; color: #666; }
+    .ora-highlight { background: #FDF3E3 !important; box-shadow: inset 4px 0 0 #C7922C; border-radius: 4px; transition: background 0.2s; }
+</style>
+    <div class="ora-kicker">&#128266; READ ALOUD &mdash; LISTEN TO THIS PAGE</div>
+    <div class="ora-controls">
+        <button id="ora-play" type="button" aria-label="Listen to this page">&#9654;&#65039; Listen</button>
+        <button id="ora-stop" type="button" aria-label="Stop reading" disabled>&#9632; Stop</button>
+        <label class="ora-speed">Speed
+            <select id="ora-rate" aria-label="Reading speed">
+                <option value="0.8">Slower</option>
+                <option value="1" selected>Normal</option>
+                <option value="1.25">Faster</option>
+            </select>
+        </label>
+        <span id="ora-status" role="status" aria-live="polite"></span>
+    </div>
+<script>
+(function () {
+    "use strict";
+    var playBtn  = document.getElementById("ora-play");
+    var stopBtn  = document.getElementById("ora-stop");
+    var rateSel  = document.getElementById("ora-rate");
+    var statusEl = document.getElementById("ora-status");
+
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+        playBtn.disabled = true;
+        rateSel.disabled = true;
+        statusEl.textContent = "Read-aloud is not supported in this browser.";
+        return;
+    }
+
+    var LABEL_PLAY   = "▶️ Listen";
+    var LABEL_PAUSE  = "⏸️ Pause";
+    var LABEL_RESUME = "▶️ Resume";
+    var BLOCK_SEL = "p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, dt, dd, figcaption, div";
+    var SKIP_SEL  = "#optima-read-aloud, [data-ra-skip], button, script, style, select, noscript, iframe";
+
+    var queue = [];        // [{ el, text }] — one entry per sentence
+    var idx = 0;
+    var playing = false, paused = false, stopping = false;
+    var currentBlock = null;
+    var currentUtterance = null;  // held to dodge a Chrome garbage-collection bug
+
+    var voices = [];
+    function loadVoices() { voices = window.speechSynthesis.getVoices(); }
+    loadVoices();
+    if ("onvoiceschanged" in window.speechSynthesis) {
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+    function pickVoice() {
+        if (!voices.length) loadVoices();
+        var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
+        return en.filter(function (v) { return /natural/i.test(v.name); })[0]
+            || en.filter(function (v) { return /google us english/i.test(v.name); })[0]
+            || en.filter(function (v) { return v.default; })[0]
+            || en[0] || null;
+    }
+
+    function isVisible(el) {
+        return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    }
+
+    // Walk text nodes, attach each to its nearest block ancestor, split into sentences.
+    function collectQueue() {
+        var root = document.querySelector("[data-readaloud-root]")
+                || document.querySelector(".canvas-frame")
+                || document.body;
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+        var items = [];   // [{ el, text }] — one entry per block, in reading order
+        var node;
+        while ((node = walker.nextNode())) {
+            if (!/\S/.test(node.textContent)) continue;
+            var el = node.parentElement;
+            if (!el || el.closest(SKIP_SEL)) continue;
+            if (!isVisible(el)) continue;
+            var block = el.closest(BLOCK_SEL) || root;
+            var last = items[items.length - 1];
+            if (last && last.el === block) last.text += " " + node.textContent;
+            else items.push({ el: block, text: node.textContent });
+        }
+        var q = [];
+        items.forEach(function (item) {
+            var clean = item.text.replace(/\s+/g, " ").trim();
+            if (!clean) return;
+            var sentences = clean.match(/[^.!?]+[.!?]+[”"')\]]*\s*|[^.!?]+$/g) || [clean];
+            sentences.forEach(function (s) {
+                s = s.trim();
+                if (s) q.push({ el: item.el, text: s });
+            });
+        });
+        return q;
+    }
+
+    function highlight(el) {
+        if (el === currentBlock) return;
+        clearHighlight();
+        currentBlock = el;
+        if (el && el !== document.body) {
+            el.classList.add("ora-highlight");
+            try { el.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+        }
+    }
+    function clearHighlight() {
+        if (currentBlock) currentBlock.classList.remove("ora-highlight");
+        currentBlock = null;
+    }
+
+    function speakNext() {
+        if (idx >= queue.length) { finish("Finished reading this page."); return; }
+        var item = queue[idx];
+        highlight(item.el);
+        var u = new SpeechSynthesisUtterance(item.text);
+        u.rate = parseFloat(rateSel.value) || 1;
+        var v = pickVoice();
+        if (v) u.voice = v;
+        u.onend = function () {
+            if (stopping) return;
+            idx++;
+            speakNext();
+        };
+        u.onerror = function (e) {
+            if (stopping || e.error === "canceled" || e.error === "interrupted") return;
+            idx++;
+            speakNext();
+        };
+        currentUtterance = u;
+        window.speechSynthesis.speak(u);
+        statusEl.textContent = "Reading… " + (idx + 1) + " / " + queue.length;
+    }
+
+    function finish(message) {
+        playing = false;
+        paused = false;
+        clearHighlight();
+        playBtn.textContent = LABEL_PLAY;
+        stopBtn.disabled = true;
+        statusEl.textContent = message || "";
+        currentUtterance = null;
+    }
+
+    playBtn.addEventListener("click", function () {
+        if (playing && !paused) {
+            window.speechSynthesis.pause();
+            paused = true;
+            playBtn.textContent = LABEL_RESUME;
+            statusEl.textContent = "Paused";
+            return;
+        }
+        if (playing && paused) {
+            window.speechSynthesis.resume();
+            paused = false;
+            playBtn.textContent = LABEL_PAUSE;
+            statusEl.textContent = "Reading… " + (idx + 1) + " / " + queue.length;
+            return;
+        }
+        queue = collectQueue();
+        if (!queue.length) { statusEl.textContent = "Nothing to read on this page."; return; }
+        idx = 0;
+        stopping = false;
+        playing = true;
+        paused = false;
+        window.speechSynthesis.cancel();
+        playBtn.textContent = LABEL_PAUSE;
+        stopBtn.disabled = false;
+        speakNext();
+    });
+
+    stopBtn.addEventListener("click", function () {
+        stopping = true;
+        window.speechSynthesis.cancel();
+        finish("");
+    });
+
+    // Changing speed mid-read restarts the current sentence at the new rate.
+    rateSel.addEventListener("change", function () {
+        if (!playing || paused) return;
+        stopping = true;
+        window.speechSynthesis.cancel();
+        setTimeout(function () { stopping = false; speakNext(); }, 60);
+    });
+
+    window.addEventListener("pagehide", function () { window.speechSynthesis.cancel(); });
+})();
+</script>
+</div>
+<!-- ═══ END OPTIMA READ-ALOUD PLAYER ═══ -->
+
+
+<section class="tab" data-title="Meet Satchmo">
+  <h2>🌟 Meet a jazz star</h2>
+  <div class="goals"><div class="gh">🎯 Today's goals</div><ul><li>I will be able to share a fact about Louis Armstrong.</li><li>I will be able to explain what improvise and swing mean.</li><li>I will be able to change a tune to make it sound jazzy.</li></ul></div>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w13-l2-m1"><b class="name">MS. MELODY</b>Some musicians shine so brightly that the whole world listens. Today we meet one of them: <b>Louis Armstrong</b>. Look closely and listen closely!</div></div>
+  <p class="ainote">🤖 Ms. Melody is an AI tutor. Her picture and voice were made with AI, and her answers were written ahead of time for this lesson.</p>
+  <div class="act"><span class="num">1</span><h3>Your name</h3><input type="text" data-save="name" placeholder="Your first and last name"></div>
+  <figure class="museum"><img data-zoom="2.4" src="img/armstrong-nywts.jpg" alt="Black and white photo of Louis Armstrong playing a trumpet, wearing a bow tie" style="max-height:420px"><figcaption>Louis Armstrong playing the trumpet.<span class="cr">New York World-Telegram and the Sun, Library of Congress, public domain</span></figcaption></figure>
+  <ul class="life">
+    <li><b>1901:</b> Louis Armstrong is born in New Orleans, the city where jazz began.</li>
+    <li><b>Growing up:</b> He learns to play the <b>trumpet</b>, a bright, golden horn.</li>
+    <li><b>As a star:</b> People hear his amazing playing and his warm, gravelly singing voice all over the world.</li>
+    <li><b>1971:</b> His life ends, but people still love his music.</li>
+  </ul>
+  <div class="nick">“Satchmo”<small>the friendly nickname people gave him</small></div>
+  <div class="act g"><span class="num">2</span><h3>Look closely</h3>
+    <p>Use the magnifying glass on the photo. What is on his wrist?</p>
+    <div class="choice" data-q="watch" data-label="What is on his wrist" data-ans="A watch" data-ok="Yes! A watch with a round face." data-no="Look just above his sleeve, on the hand near the front."><button>A drumstick</button><button>A watch</button><button>A flower</button></div>
+    <p>Which instrument was Louis Armstrong famous for playing?</p>
+    <div class="choice" data-q="inst" data-label="Armstrong's instrument" data-ans="Trumpet" data-ok="Yes! He was famous for the trumpet." data-no="Think about the bright, golden horn."><button>Tuba</button><button>Drums</button><button>Trumpet</button><button>Piano only</button></div>
+    <p>What was his friendly nickname?</p>
+    <div class="choice" data-q="nick" data-label="Armstrong's nickname" data-ans="Satchmo" data-ok="Right! People called him Satchmo." data-no="Look at the big name in the gold box."><button>The King</button><button>Maestro</button><button>The Beat</button><button>Satchmo</button></div>
+    <p>In which city did jazz begin?</p>
+    <div class="choice" data-q="city" data-label="City where jazz began" data-ans="New Orleans" data-ok="Yes! Jazz began in New Orleans." data-no="It is the same city where Armstrong was born."><button>Paris</button><button>New Orleans</button><button>Tokyo</button></div>
+  </div>
+  <h3>Watch him play and sing</h3>
+  <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/2eUzdTF3P2M" title="Louis Armstrong plays and sings When the Saints Go Marching In" allowfullscreen></iframe></div>
+  <p class="credit"><a href="https://www.youtube.com/watch?v=2eUzdTF3P2M" target="_blank" rel="noopener">▶ Watch on YouTube</a> · Video hosted on YouTube. It belongs to its creator and is shared here for learning.</p>
+  <p>Two songs he is known for are <b>“When the Saints Go Marching In”</b>, a very old song that belongs to everyone, and <b>“What a Wonderful World”</b>, a gentle, hopeful song.</p>
+  <div class="next"><button class="btn">Continue to Jazz It Up →</button></div>
+</section>
+
+<section class="tab" data-title="Jazz It Up">
+  <h2>✨ Jazz up an old tune</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w13-l2-m2"><b class="name">MS. MELODY</b>Louis could take a tune everyone knew and make it feel brand new. Here is the opening of “When the Saints Go Marching In.” Play it two ways and listen for what changes.</div></div>
+  <div class="act"><span class="num">3</span><h3>Plain or jazzy?</h3>
+    <div id="saintStaff"></div>
+    <button class="btn" id="plainBtn">▶ Play it plain</button> <button class="btn green" id="jazzBtn">▶ Play it jazzy</button>
+    <p>The jazzy way bounces and slips in some new notes. A jazz player makes those changes up while playing.</p>
+    <p>When a player makes up music as they go, it is called...</p>
+    <div class="choice" data-q="improv" data-label="Making music up as you go" data-ans="Improvising" data-ok="Right! That is improvising." data-no="Think of a player with no written notes who thinks up the tune on the spot."><button>Resting</button><button>Improvising</button><button>Tuning</button><button>Copying</button></div>
+    <p>The bouncy, swaying feeling that makes you want to tap your foot is called...</p>
+    <div class="choice" data-q="swing" data-label="The bouncy jazz feeling" data-ans="Swing" data-ok="Yes! That bounce is called swing." data-no="Think of something that sways back and forth on a playground."><button>Swing</button><button>Silence</button><button>A clef</button></div>
+  </div>
+  <div class="act g"><span class="num">4</span><h3>Your own ending</h3>
+    <p>Pick an ending. Then play the tune with <b>your</b> ending.</p>
+    <div class="endbank" id="endbank"><button class="btn ghost" data-e="0">Ending A: walk up</button><button class="btn ghost" data-e="1">Ending B: walk down</button><button class="btn ghost" data-e="2">Ending C: jump and bounce</button></div>
+    <button class="btn green" id="myBtn">▶ Play my version</button>
+    <div class="fb" id="myFb"></div>
+  </div>
+  <div class="next"><button class="btn">Continue to My Notes →</button></div>
+</section>
+
+<section class="tab" data-title="My Notes">
+  <h2>📝 My jazz star notes</h2>
+  <div class="act g"><span class="num">5</span>
+    <h3>Share one fact you learned about jazz or Louis Armstrong.</h3>
+    <textarea id="ans-fact" data-save="fact" data-label="One fact about jazz or Louis Armstrong" placeholder="One thing I learned is ..."></textarea>
+    <h3>Jazz players are brave when they improvise. Tell about a time you tried something when you were not sure how it would turn out.</h3>
+    <textarea id="ans-brave" data-save="brave" data-label="A time I was brave" placeholder="I was brave when I ..."></textarea>
+  </div>
+  <details class="ask"><summary>💬 Ask Ms. Melody</summary><div class="qs"><button data-a="Gravelly means a little rough and scratchy, like small pebbles. It made his voice easy to recognize.">What does gravelly mean?</button><button data-a="Louis Armstrong also sang made-up sounds in place of words. This is called scat singing.">Did he sing in any other special way?</button><button data-a="There is a museum at his old home in New York City called the Louis Armstrong House Museum. Ask a grown-up before you visit new websites.">Is there a place to learn more?</button></div><div class="ans"></div></details>
+  <div class="act"><span class="num">6</span><h3>Before you turn in</h3><div class="checklist"><label><input type="checkbox"> I looked closely at the photo.</label><label><input type="checkbox"> I played my own ending.</label><label><input type="checkbox"> I wrote two answers.</label></div><button class="btn green" id="pdfBtn">📄 Save my PDF</button></div>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w13-l2-m3"><b class="name">MS. MELODY</b>Satchmo shared joy with his horn and his voice. You added your own spark to a tune. That is the jazz way!</div></div>
+</section>
+</main>
+<footer>Music Intermediate I · Optima Academy Online · Academic Design and Curriculum · Sounds on this page are made by your browser. Videos belong to their creators.</footer>
+<script src="kit.js"></script>
+<script src="fall.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const HEAD = [['C4', 1], ['E4', 1], ['F4', 1], ['G4', 5], ['C4', 1], ['E4', 1], ['F4', 1], ['G4', 5], ['C4', 1], ['E4', 1], ['F4', 1], ['G4', 2], ['E4', 2]];
+  const PLAIN = HEAD.concat([['C4', 2], ['E4', 2], ['D4', 3]]);
+  const JAZZ = [['C4', 1], ['E4', .6], ['F4', 1.4], ['G4', 1], ['A4', .6], ['G4', 3.4], ['C4', 1], ['E4', .6], ['F4', 1.4], ['G4', .6], ['A4', 1.4], ['G4', 3], ['C4', 1], ['E4', .6], ['F4', 1.4], ['G4', 1.4], ['A4', .6], ['E4', 2], ['C4', 2.4], ['E4', 1.6], ['D4', 3]];
+  const ENDS = [[['C4', 1], ['D4', 1], ['E4', 1], ['G4', 3]], [['G4', 1], ['E4', 1], ['D4', 1], ['C4', 3]], [['C5', 1.4], ['G4', .6], ['A4', 1.4], ['C5', 3]]];
+  const NAMES = ['walk up', 'walk down', 'jump and bounce'];
+  function playTimed(list, swing) {
+    let t = 0;
+    list.forEach(([n, d]) => { setTimeout(() => { tone(FR[n], Math.max(.22, d * .3)); if (swing) click(false); }, t); t += d * 300; });
+  }
+  $('saintStaff').innerHTML = staffSVG(['C4', 'E4', 'F4', 'G4'], { names: true, label: 'The first four notes: C, E, F, G' });
+  $('plainBtn').onclick = () => playTimed(PLAIN);
+  $('jazzBtn').onclick = () => playTimed(JAZZ, true);
+  const key = LID + ':ending';
+  let mine = localStorage.getItem(key);
+  const btns = [...document.querySelectorAll('#endbank button')];
+  function mark() {
+    btns.forEach(b => b.classList.toggle('on', b.dataset.e === mine));
+    $('myFb').className = 'fb ok';
+    $('myFb').textContent = mine === null ? '' : 'You picked the "' + NAMES[+mine] + '" ending.';
+  }
+  btns.forEach(b => b.onclick = () => { mine = b.dataset.e; localStorage.setItem(key, mine); playTimed(ENDS[+mine]); mark(); });
+  $('myBtn').onclick = () => {
+    if (mine === null) { $('myFb').className = 'fb no'; $('myFb').textContent = 'Pick an ending first.'; return; }
+    playTimed(HEAD.slice(0, 8).concat(ENDS[+mine]), true);
+  };
+  mark();
+  window.pdfExtra = () => '<h3>My jazzy ending</h3><p>' + (mine === null ? '(not picked yet)' : NAMES[+mine]) + '</p>';
+})();
+</script>
+<script type="application/json" id="obl-config">{"subject": "other", "lesson": "5013090-w13-l2-louis-armstrong", "title": "Lesson 2 · American Treasure: Louis Armstrong", "grading": {"points": 10}, "pad": {"paper": "lined", "required": false}}</script>
+<!-- OBL:start -->
+<link rel="stylesheet" href="obl/obl.css">
+<script src="obl/obl.js"></script>
+<script src="obl/obl-pad.js"></script>
+<!-- OBL:end -->
+<script type="application/json" id="optima-standards">{"schema":"optima-standards-inpage/1","course":"5013090","tagged":"2026-12-31","frameworks":[{"id":"fl","state":"FL","label":"Florida Course Standards (B.E.S.T. / NGSSS via CPALMS)"},{"id":"tx","state":"TX","label":"TEKS"},{"id":"al","state":"AL","label":"Alabama Course of Study"},{"id":"ar","state":"AR","label":"Arkansas Academic Standards"},{"id":"mo","state":"MO","label":"Missouri Learning Standards"}],"item":[{"fw":"fl","code":"MU.3.S.1.2","role":"practice"},{"fw":"tx","code":"117.112(b)(5)(B)","role":"teach"}],"blocks":{"plain-or-jazzy":{"hash":"906321c0da90","tags":[{"fw":"tx","code":"117.112(b)(5)(B)","role":"teach"}]},"your-own-ending":{"hash":"1ca05d24b782","tags":[{"fw":"fl","code":"MU.3.S.1.2","role":"practice"}]}}}</script>
+</body></html>

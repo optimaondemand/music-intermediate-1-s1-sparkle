@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 1 · Beethoven's Ninth and His Lasting Gift</title>
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="fall.css">
+<style>
+.life{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.life div{flex:1 1 150px;border:3px solid var(--purple);background:var(--purple-l);border-radius:16px;padding:10px;text-align:center}
+.life b{display:block;font-size:26px;color:var(--navy)}
+.life div:nth-child(even){border-color:var(--green);background:var(--green-l)}
+.moves{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0}
+.moves div{border:3px solid var(--line);border-radius:14px;background:#fff;padding:10px;text-align:center}
+.moves b{display:block;color:var(--purple);font-size:20px}
+.curtain{border-radius:16px;padding:18px 10px;text-align:center;background:linear-gradient(90deg,#7a1f2b 0 16%,#fbf1dc 16% 84%,#7a1f2b 84%);margin:8px 0;font-size:22px;font-weight:800;color:var(--navy)}
+.row3{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.row3 .stf{flex:0 1 235px;margin:0}
+.clapbox{font-size:46px;text-align:center;letter-spacing:8px;margin:4px 0}
+</style></head>
+<body data-lesson="mi1s1-w16-l1">
+<header class="top"><div><div class="brand">OPTIMA ACADEMY ONLINE · MUSIC INTERMEDIATE I</div><h1><a href="index.html" title="Back to the Fall map">Lesson 1 · Beethoven's Ninth and His Lasting Gift</a></h1><div class="meta">Week 16 · Beethoven's Study · Lesson 1 of 2 · 10 points · about 20 minutes</div></div>
+<div class="tools"><button class="btn ghost" id="fs-btn">⛶ Full screen</button></div></header>
+<div class="progress"><div class="bar"><div class="fill"></div></div><nav class="path"></nav></div>
+<main>
+<div id="optima-read-aloud">
+<style>
+    #optima-read-aloud { background: linear-gradient(135deg, #E8F6FB 0%, #F4F9FC 100%); border: 1px solid #C5DCE5; border-left: 5px solid #2196D0; border-radius: 8px; padding: 14px 18px; margin: 0 0 20px 0; }
+    #optima-read-aloud .ora-kicker { font-size: 11px; color: #1B6A94; letter-spacing: 0.4px; margin-bottom: 10px; }
+    #optima-read-aloud .ora-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    #optima-read-aloud .ora-controls button { border-radius: 8px; padding: 8px 16px; font-size: 14px; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+    #ora-play { background: #0E1C42; color: #FFFFFF; border: 1.5px solid #0E1C42; }
+    #ora-play:hover:enabled { background: #1B2D5E; }
+    #ora-play:disabled { background: #D0D9E8; border-color: #D0D9E8; color: #6b7a99; cursor: default; }
+    #ora-stop { background: #FFFFFF; color: #0E1C42; border: 1.5px solid #D0D9E8; }
+    #ora-stop:hover:enabled { background: #F4F6FA; border-color: #55C8E8; }
+    #ora-stop:disabled { color: #999; border-color: #E4E9F2; cursor: default; }
+    #optima-read-aloud .ora-speed { font-size: 12px; color: #6b7a99; display: flex; align-items: center; gap: 6px; }
+    #ora-rate { font-family: inherit; font-size: 13px; color: #0E1C42; border: 1.5px solid #D0D9E8; border-radius: 6px; padding: 5px 8px; background: #FFFFFF; }
+    #ora-status { font-size: 12px; color: #666; }
+    .ora-highlight { background: #FDF3E3 !important; box-shadow: inset 4px 0 0 #C7922C; border-radius: 4px; transition: background 0.2s; }
+</style>
+    <div class="ora-kicker">&#128266; READ ALOUD &mdash; LISTEN TO THIS PAGE</div>
+    <div class="ora-controls">
+        <button id="ora-play" type="button" aria-label="Listen to this page">&#9654;&#65039; Listen</button>
+        <button id="ora-stop" type="button" aria-label="Stop reading" disabled>&#9632; Stop</button>
+        <label class="ora-speed">Speed
+            <select id="ora-rate" aria-label="Reading speed">
+                <option value="0.8">Slower</option>
+                <option value="1" selected>Normal</option>
+                <option value="1.25">Faster</option>
+            </select>
+        </label>
+        <span id="ora-status" role="status" aria-live="polite"></span>
+    </div>
+<script>
+(function () {
+    "use strict";
+    var playBtn  = document.getElementById("ora-play");
+    var stopBtn  = document.getElementById("ora-stop");
+    var rateSel  = document.getElementById("ora-rate");
+    var statusEl = document.getElementById("ora-status");
+
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+        playBtn.disabled = true;
+        rateSel.disabled = true;
+        statusEl.textContent = "Read-aloud is not supported in this browser.";
+        return;
+    }
+
+    var LABEL_PLAY   = "▶️ Listen";
+    var LABEL_PAUSE  = "⏸️ Pause";
+    var LABEL_RESUME = "▶️ Resume";
+    var BLOCK_SEL = "p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, dt, dd, figcaption, div";
+    var SKIP_SEL  = "#optima-read-aloud, [data-ra-skip], button, script, style, select, noscript, iframe";
+
+    var queue = [];        // [{ el, text }] — one entry per sentence
+    var idx = 0;
+    var playing = false, paused = false, stopping = false;
+    var currentBlock = null;
+    var currentUtterance = null;  // held to dodge a Chrome garbage-collection bug
+
+    var voices = [];
+    function loadVoices() { voices = window.speechSynthesis.getVoices(); }
+    loadVoices();
+    if ("onvoiceschanged" in window.speechSynthesis) {
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+    function pickVoice() {
+        if (!voices.length) loadVoices();
+        var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
+        return en.filter(function (v) { return /natural/i.test(v.name); })[0]
+            || en.filter(function (v) { return /google us english/i.test(v.name); })[0]
+            || en.filter(function (v) { return v.default; })[0]
+            || en[0] || null;
+    }
+
+    function isVisible(el) {
+        return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    }
+
+    // Walk text nodes, attach each to its nearest block ancestor, split into sentences.
+    function collectQueue() {
+        var root = document.querySelector("[data-readaloud-root]")
+                || document.querySelector(".canvas-frame")
+                || document.body;
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+        var items = [];   // [{ el, text }] — one entry per block, in reading order
+        var node;
+        while ((node = walker.nextNode())) {
+            if (!/\S/.test(node.textContent)) continue;
+            var el = node.parentElement;
+            if (!el || el.closest(SKIP_SEL)) continue;
+            if (!isVisible(el)) continue;
+            var block = el.closest(BLOCK_SEL) || root;
+            var last = items[items.length - 1];
+            if (last && last.el === block) last.text += " " + node.textContent;
+            else items.push({ el: block, text: node.textContent });
+        }
+        var q = [];
+        items.forEach(function (item) {
+            var clean = item.text.replace(/\s+/g, " ").trim();
+            if (!clean) return;
+            var sentences = clean.match(/[^.!?]+[.!?]+[”"')\]]*\s*|[^.!?]+$/g) || [clean];
+            sentences.forEach(function (s) {
+                s = s.trim();
+                if (s) q.push({ el: item.el, text: s });
+            });
+        });
+        return q;
+    }
+
+    function highlight(el) {
+        if (el === currentBlock) return;
+        clearHighlight();
+        currentBlock = el;
+        if (el && el !== document.body) {
+            el.classList.add("ora-highlight");
+            try { el.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+        }
+    }
+    function clearHighlight() {
+        if (currentBlock) currentBlock.classList.remove("ora-highlight");
+        currentBlock = null;
+    }
+
+    function speakNext() {
+        if (idx >= queue.length) { finish("Finished reading this page."); return; }
+        var item = queue[idx];
+        highlight(item.el);
+        var u = new SpeechSynthesisUtterance(item.text);
+        u.rate = parseFloat(rateSel.value) || 1;
+        var v = pickVoice();
+        if (v) u.voice = v;
+        u.onend = function () {
+            if (stopping) return;
+            idx++;
+            speakNext();
+        };
+        u.onerror = function (e) {
+            if (stopping || e.error === "canceled" || e.error === "interrupted") return;
+            idx++;
+            speakNext();
+        };
+        currentUtterance = u;
+        window.speechSynthesis.speak(u);
+        statusEl.textContent = "Reading… " + (idx + 1) + " / " + queue.length;
+    }
+
+    function finish(message) {
+        playing = false;
+        paused = false;
+        clearHighlight();
+        playBtn.textContent = LABEL_PLAY;
+        stopBtn.disabled = true;
+        statusEl.textContent = message || "";
+        currentUtterance = null;
+    }
+
+    playBtn.addEventListener("click", function () {
+        if (playing && !paused) {
+            window.speechSynthesis.pause();
+            paused = true;
+            playBtn.textContent = LABEL_RESUME;
+            statusEl.textContent = "Paused";
+            return;
+        }
+        if (playing && paused) {
+            window.speechSynthesis.resume();
+            paused = false;
+            playBtn.textContent = LABEL_PAUSE;
+            statusEl.textContent = "Reading… " + (idx + 1) + " / " + queue.length;
+            return;
+        }
+        queue = collectQueue();
+        if (!queue.length) { statusEl.textContent = "Nothing to read on this page."; return; }
+        idx = 0;
+        stopping = false;
+        playing = true;
+        paused = false;
+        window.speechSynthesis.cancel();
+        playBtn.textContent = LABEL_PAUSE;
+        stopBtn.disabled = false;
+        speakNext();
+    });
+
+    stopBtn.addEventListener("click", function () {
+        stopping = true;
+        window.speechSynthesis.cancel();
+        finish("");
+    });
+
+    // Changing speed mid-read restarts the current sentence at the new rate.
+    rateSel.addEventListener("change", function () {
+        if (!playing || paused) return;
+        stopping = true;
+        window.speechSynthesis.cancel();
+        setTimeout(function () { stopping = false; speakNext(); }, 60);
+    });
+
+    window.addEventListener("pagehide", function () { window.speechSynthesis.cancel(); });
+})();
+</script>
+</div>
+<!-- ═══ END OPTIMA READ-ALOUD PLAYER ═══ -->
+
+
+<section class="tab" data-title="A Lasting Gift">
+  <h2>🎁 A gift that lasts</h2>
+  <div class="goals"><div class="gh">🎯 Today's goals</div><ul><li>I will be able to tell about Beethoven's Symphony No. 9 and the "Ode to Joy" tune.</li><li>I will be able to explain what a composer's legacy is.</li><li>I will be able to read and play the start of "Ode to Joy."</li></ul></div>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w16-l1-m1"><b class="name">MS. MELODY</b>Some gifts do not come in a box. Ludwig van Beethoven gave the world music that people still play today. Let's find out why his gift has lasted so long.</div></div>
+  <p class="ainote">🤖 Ms. Melody is an AI tutor. Her picture and voice were made with AI, and her answers were written ahead of time for this lesson.</p>
+  <div class="act"><span class="num">1</span><h3>Your name</h3><input type="text" data-save="name" placeholder="Your first and last name"></div>
+
+  <figure class="museum"><img data-zoom="2.6" src="img/beethoven-stieler.jpg" alt="Painting of Beethoven with wild gray hair, a red scarf, holding a pencil and a music book" style="max-height:380px"><figcaption>Beethoven, painted by Joseph Karl Stieler in 1820.<span class="cr">Public domain</span></figcaption></figure>
+  <div class="life"><div><b>1770</b>Born in Bonn, Germany</div><div><b>Vienna</b>Moved there as a young man to make music</div><div><b>Hearing</b>Slowly lost his hearing, but kept composing</div><div><b>1827</b>Died in Vienna. His music lives on.</div></div>
+  <p>Beethoven made music that was <b>longer, fuller and full of feeling</b>. You may have heard his tunes in movies, shows and commercials.</p>
+  <p>When something a person made is still loved long after they are gone, we call that their <b>legacy</b>.</p>
+  <h3>Listen: music full of feeling</h3>
+  <p>This is Beethoven's Piano Sonata No. 8, a piece for one piano. Its nickname is "Pathétique," a word for deep feeling. The sheet music moves as you listen.</p>
+  <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/bYIBcgFLwfg" title="Beethoven, Piano Sonata No. 8, Pathétique, with sheet music" allowfullscreen></iframe></div>
+  <p class="credit"><a href="https://www.youtube.com/watch?v=bYIBcgFLwfg" target="_blank" rel="noopener">▶ Watch on YouTube</a> · Video hosted on YouTube. It belongs to its creator and is shared here for learning.</p>
+  <div class="act g"><span class="num">2</span><h3>Check the word</h3>
+    <p>What is a <b>legacy</b>?</p>
+    <div class="choice" data-q="legacy" data-label="What a legacy is" data-ans="What a person is remembered for long after" data-ok="Yes! A legacy stays long after a person is gone." data-no="Think about something that is still loved many years later."><button>A kind of drum</button><button>A symbol that means stop</button><button>What a person is remembered for long after</button><button>A song that lasts one minute</button></div>
+  </div>
+  <div class="next"><button class="btn">Continue to Symphony No. 9 →</button></div>
+</section>
+
+<section class="tab" data-title="Symphony No. 9">
+  <h2>🎼 Symphony No. 9</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w16-l1-m2"><b class="name">MS. MELODY</b>A <b>symphony</b> is a long piece of music for a whole orchestra. It has several parts, like chapters in a book. Beethoven's ninth one is one of the most famous of all.</div></div>
+  <div class="moves"><div><b>Part 1</b>Big and serious</div><div><b>Part 2</b>Fast and full of energy</div><div><b>Part 3</b>Slow and gentle</div><div><b>Part 4</b>The grand ending with "Ode to Joy"</div></div>
+  <p>The famous tune near the end is called <b>"Ode to Joy."</b> It is bright and hopeful. It is about <b>people coming together</b>, and people all over the world still know it.</p>
+  <h3>Watch: where "Ode to Joy" came from</h3>
+  <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/3itgsm-vUAE" title="The Origin of Ode to Joy" allowfullscreen></iframe></div>
+  <p class="credit"><a href="https://www.youtube.com/watch?v=3itgsm-vUAE" target="_blank" rel="noopener">▶ Watch on YouTube</a> · Video hosted on YouTube. It belongs to its creator and is shared here for learning.</p>
+  <div class="act"><span class="num">3</span><h3>Check what you learned</h3>
+    <p>What is a symphony?</p>
+    <div class="choice" data-q="symphony" data-label="What a symphony is" data-ans="A long piece for a whole orchestra" data-ok="Yes! A symphony is long music for an orchestra." data-no="Think of the big group with strings, winds, brass and percussion."><button>A short song for one singer</button><button>A long piece for a whole orchestra</button><button>A drum pattern</button><button>A sign that means play loud</button></div>
+    <p>Which Beethoven tune is about people coming together?</p>
+    <div class="choice" data-q="ode" data-label="Tune about coming together" data-ans="Ode to Joy" data-ok="Yes! Ode to Joy is about people coming together." data-no="Look for the word that means great happiness."><button>Twinkle, Twinkle</button><button>Happy Birthday</button><button>Ode to Joy</button><button>The Star-Spangled Banner</button></div>
+  </div>
+  <div class="next"><button class="btn">Continue to The Night of the Ninth →</button></div>
+</section>
+
+<section class="tab" data-title="The Night of the Ninth">
+  <h2>🌙 The Night of the Ninth</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w16-l1-m3"><b class="name">MS. MELODY</b>Close your eyes, then open them in the year 1824. The symphony is about to be played for the very first time! Walk through the hall, stop by stop.</div></div>
+  <div class="act"><span class="num">4</span><h3>Walk through the concert hall</h3>
+  <p>Press <b>Walk forward</b> and visit all five stops.</p>
+  <div class="walk3d" data-room="ninth" data-theme="night" data-title="The Night of the Ninth" data-obl-immersive="first-person walk through the 1824 concert hall: hear the orchestra and the choir, play the singers' tune and watch the applause">
+    <div class="stop" data-name="The Theater">
+      <h3>Vienna, May 7, 1824</h3>
+      <div class="curtain">🕯️ Tonight: a brand new symphony 🕯️</div>
+      <p>You step into a theater in Vienna, a city in Austria. The seats fill up. The players tune their instruments.</p>
+      <button class="btn green" onclick="clip('oboe-tuning-a',5)">▶ Hear an oboe give the tuning note</button>
+    </div>
+    <div class="stop" data-name="The Orchestra">
+      <h3>Meet the orchestra</h3>
+      <figure class="museum" style="margin:6px 0"><img src="img/degas-orchestra.jpg" alt="Painting of musicians playing in an orchestra, with a bassoon player in front" style="max-height:170px"><figcaption>An orchestra painted by Edgar Degas about 1870, many years after that night.<span class="cr">Public domain</span></figcaption></figure>
+      <p>Strings, woodwinds, brass and percussion all play. Try one from each family.</p>
+      <button class="btn" onclick="clip('violin-arco',4)">▶ Strings</button> <button class="btn" onclick="clip('flute-melody',4)">▶ Woodwinds</button> <button class="btn" onclick="clip('trumpet-melody',4)">▶ Brass</button> <button class="btn" onclick="clip('percussion-timpani',4)">▶ Percussion</button>
+    </div>
+    <div class="stop" data-name="The Choir">
+      <h3>The singers stand up</h3>
+      <p>It is time for the last part of the symphony. A <b>choir</b> and four <b>solo singers</b> join the orchestra. What a surprise!</p>
+      <button class="btn green" id="choirBtn">▶ Hear voices join</button>
+      <p>Why were the singers such a surprise?</p>
+      <div class="choice" data-q="choir" data-label="Why the singers were a surprise" data-ans="Most symphonies had instruments only" data-ok="Yes! Most symphonies had no singing at all. Beethoven added voices." data-no="Think about who makes the music in a symphony before the singers stand up."><button>The singers forgot to come</button><button>Most symphonies had instruments only</button><button>Nobody in Vienna liked to sing</button></div>
+    </div>
+    <div class="stop" data-name="The Melody">
+      <h3>The singers' tune</h3>
+      <p>Here are the first three measures, as notes. Play them and watch.</p>
+      <div class="row3" id="tune"></div>
+      <div style="text-align:center"><button class="btn green" id="tuneBtn">▶ Play the tune</button></div>
+      <p>How does this tune mostly move?</p>
+      <div class="choice" data-q="steps" data-label="How the tune moves" data-ans="By steps and repeated notes" data-ok="Yes! It walks to the note next door, or says the same note again. That makes it easy to sing." data-no="Play it again. Watch how far each note is from the one before it."><button>By big jumps from low to high</button><button>By steps and repeated notes</button><button>It stays on one note the whole time</button></div>
+    </div>
+    <div class="stop" data-name="The Applause">
+      <h3>The cheering</h3>
+      <div class="clapbox">👏👏👏</div>
+      <p>The music ends. The crowd cheers. The story goes that Beethoven was still facing the players. A singer gently turned him around so he could <b>see</b> the clapping.</p>
+      <div style="text-align:center"><button class="btn" id="clapBtn">▶ Hear the applause</button></div>
+      <p>What was amazing about how Beethoven wrote Symphony No. 9?</p>
+      <div class="choice" data-q="deaf" data-label="Amazing thing about the Ninth" data-ans="He wrote it after he became deaf" data-ok="Yes! He could not hear it, but he could imagine every note in his mind." data-no="Think about why someone had to turn him around."><button>He wrote it in one hour</button><button>He wrote it when he was five</button><button>He wrote it after he became deaf</button><button>He wrote it for one drum</button></div>
+    </div>
+  </div></div>
+  <div class="act g"><span class="num">5</span><h3>Your ticket stub</h3>
+    <p>You were there! Pick the stop you liked best. Write what you saw or heard there.</p>
+    <textarea id="ans-stub" data-save="stub" data-label="My favorite stop on the Night of the Ninth" placeholder="My favorite stop was ... because I ..."></textarea>
+  </div>
+  <div class="next"><button class="btn">Continue to My Notes →</button></div>
+</section>
+
+<section class="tab" data-title="My Notes">
+  <h2>📝 My Beethoven notes</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w16-l1-m4"><b class="name">MS. MELODY</b>Great listening! Now put his gift into your own words. There is no one perfect answer.</div></div>
+  <div class="act"><span class="num">6</span>
+    <h3>How did Beethoven leave his mark on music?</h3>
+    <textarea id="ans-mark" data-save="mark" data-label="How Beethoven left his mark on music" placeholder="Beethoven left his mark by ..."></textarea>
+    <h3>What is one thing you will remember about Beethoven?</h3>
+    <textarea id="ans-remember" data-save="remember" data-label="One thing I will remember about Beethoven" placeholder="I will remember that ..."></textarea>
+  </div>
+  <h3>Want more? The whole symphony</h3>
+  <p>This concert is about an hour long. The singers join in the last part.</p>
+  <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/FwDo7MdaxhA" title="Beethoven, Symphony No. 9, the complete symphony" allowfullscreen></iframe></div>
+  <p class="credit"><a href="https://www.youtube.com/watch?v=FwDo7MdaxhA" target="_blank" rel="noopener">▶ Watch on YouTube</a> · Video hosted on YouTube. It belongs to its creator and is shared here for learning.</p>
+  <details class="ask"><summary>💬 Ask Ms. Melody</summary>
+    <div class="qs"><button data-a="His full name was Ludwig van Beethoven. Ludwig is said like LOOD-vig.">How do I say his first name?</button><button data-a="The words come from a poem by a German writer named Friedrich Schiller.">Who wrote the words the singers use?</button><button data-a="His ears slowly stopped working, over many years. He had learned music so well that he could imagine sounds in his head.">How can someone write music without hearing well?</button><button data-a="He wrote nine symphonies that are numbered. The fifth one starts with a famous short, short, short, long.">Did he write other symphonies?</button></div>
+    <div class="ans"></div></details>
+  <div class="act g"><span class="num">7</span><h3>Before you turn in</h3>
+    <div class="checklist"><label><input type="checkbox"> I visited all five stops.</label><label><input type="checkbox"> I played the tune.</label><label><input type="checkbox"> I wrote my answers.</label></div>
+    <button class="btn green" id="pdfBtn">📄 Save my PDF</button>
+  </div>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w16-l1-m5"><b class="name">MS. MELODY</b>Bravo! When you hum "Ode to Joy," you help keep Beethoven's gift going.</div></div>
+</section>
+</main>
+<footer>Music Intermediate I · Optima Academy Online · Academic Design and Curriculum · Sounds on this page are made by your browser. Videos belong to their creators.</footer>
+<script src="kit.js"></script><script src="fall.js"></script>
+<script>
+const ODE=['E4','E4','F4','G4','G4','F4','E4','D4','C4','C4','D4','E4'];
+function drawTune(hl){Q('#tune').innerHTML=[0,1,2].map(m=>staffSVG(ODE.slice(m*4,m*4+4),{names:true,hl:hl>=m*4&&hl<m*4+4?hl-m*4:-1,label:'Measure '+(m+1)+' of the tune'})).join('');}
+drawTune(-1);
+Q('#tuneBtn').onclick=()=>playNotes(ODE,{gap:.5,step:drawTune});
+Q('#choirBtn').onclick=()=>{if(!(window.VOICED||[]).includes('choir-ah')){playChord(['C4','E4','G4','C5'],2.6);return;}const a=clip('choir-ah',5);a.onerror=()=>{playChord(['C4','E4','G4','C5'],2.6);};};
+Q('#clapBtn').onclick=()=>{for(let i=0;i<40;i++)setTimeout(()=>hitOr('hand-clap',.35+Math.random()*.4,.9+Math.random()*.3,()=>click(i%3===0)),i*70+Math.random()*50);};
+</script>
+<script type="application/json" id="obl-config">{"subject": "other", "lesson": "5013090-w16-l1-the-ninth", "title": "Lesson 1 · Beethoven's Ninth and His Lasting Gift", "grading": {"points": 10}, "pad": {"paper": "lined", "required": false}}</script>
+<!-- OBL:start -->
+<link rel="stylesheet" href="obl/obl.css">
+<script src="obl/obl.js"></script>
+<script src="obl/obl-pad.js"></script>
+<!-- OBL:end -->
+<script type="application/json" id="optima-standards">{"schema":"optima-standards-inpage/1","course":"5013090","tagged":"2026-12-31","frameworks":[{"id":"fl","state":"FL","label":"Florida Course Standards (B.E.S.T. / NGSSS via CPALMS)"},{"id":"tx","state":"TX","label":"TEKS"},{"id":"al","state":"AL","label":"Alabama Course of Study"},{"id":"ar","state":"AR","label":"Arkansas Academic Standards"},{"id":"mo","state":"MO","label":"Missouri Learning Standards"}],"item":[{"fw":"fl","code":"MU.3.H.1.2","role":"assess"},{"fw":"fl","code":"MU.3.C.1.3","role":"teach"},{"fw":"tx","code":"117.112(b)(1)(B)","role":"teach"},{"fw":"tx","code":"117.112(b)(6)(B)","role":"assess"}],"blocks":{"check-the-word":{"hash":"e6c97b6f2650","tags":[{"fw":"fl","code":"MU.3.H.1.2","role":"teach"}]},"check-what-you-learned":{"hash":"3fea7dc75e23","tags":[{"fw":"fl","code":"MU.3.H.1.2","role":"assess"}]},"meet-the-orchestra":{"hash":"f65a245a2a03","tags":[{"fw":"fl","code":"MU.3.C.1.3","role":"teach"},{"fw":"tx","code":"117.112(b)(1)(B)","role":"teach"}]},"the-singers-tune":{"hash":"a98adb6d0389","tags":[{"fw":"tx","code":"117.112(b)(6)(B)","role":"assess"},{"fw":"fl","code":"MU.3.H.1.2","role":"assess"}]},"how-did-beethoven-leave-his-mark-on-musi":{"hash":"33714835c74d","tags":[{"fw":"fl","code":"MU.3.H.1.2","role":"assess"}]}}}</script>
+</body></html>

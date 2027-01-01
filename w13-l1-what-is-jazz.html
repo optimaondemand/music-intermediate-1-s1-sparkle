@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 1 · What Is Jazz?</title>
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="fall.css">
+<style>
+.road{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;justify-content:center;margin:14px 0}
+.road div{flex:1 1 180px;max-width:280px;background:#fff;border:3px solid var(--purple);border-radius:16px;padding:12px;text-align:center}
+.road div b{display:block;color:var(--navy);font-size:21px}
+.road span{align-self:center;font-size:30px;color:var(--gold)}
+.map{display:flex;flex-direction:column;align-items:center;gap:4px;background:linear-gradient(#cfe6fb,#eaf6e3);border:2px solid var(--line);border-radius:16px;padding:12px;text-align:center}
+.map .town{font-size:38px;letter-spacing:6px}
+.map .river{width:100%;height:20px;border-radius:999px;background:repeating-linear-gradient(90deg,#6aa9d8 0 20px,#8cc0e6 20px 40px)}
+.band{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.band div{border:2px solid var(--line);border-radius:12px;background:#fff;padding:6px;text-align:center}
+.band img{height:64px;width:100%;object-fit:contain;display:block;margin:0 auto 4px}
+.swingpic{display:flex;gap:4px;margin:8px 0}
+.swingpic i{height:26px;border-radius:6px;background:var(--purple)}
+.swingpic i:nth-child(even){background:var(--green)}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+.grid4 div{display:flex;flex-direction:column-reverse;gap:4px;text-align:center;font-weight:800;color:var(--navy);font-size:14px}
+.grid4 button{border:2px solid var(--line);background:#fff;border-radius:8px;padding:5px 0;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+.grid4 button.on{background:var(--green);border-color:var(--green);color:#fff}
+.callbox{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+.callbox span{min-width:44px;text-align:center;border:3px solid var(--purple);background:var(--purple-l);border-radius:10px;font-weight:800;padding:2px 6px}
+</style></head>
+<body data-lesson="mi1s1-w13-l1">
+<header class="top"><div><div class="brand">OPTIMA ACADEMY ONLINE · MUSIC INTERMEDIATE I</div><h1><a href="index.html" title="Back to the Fall map">Lesson 1 · What Is Jazz?</a></h1><div class="meta">Week 13 · The Jazz Club · Lesson 1 of 3 · 10 points · about 20 minutes</div></div>
+<div class="tools"><button class="btn ghost" id="fs-btn">⛶ Full screen</button></div></header>
+<div class="progress"><div class="bar"><div class="fill"></div></div><nav class="path"></nav></div>
+<main>
+<div id="optima-read-aloud">
+<style>
+    #optima-read-aloud { background: linear-gradient(135deg, #E8F6FB 0%, #F4F9FC 100%); border: 1px solid #C5DCE5; border-left: 5px solid #2196D0; border-radius: 8px; padding: 14px 18px; margin: 0 0 20px 0; }
+    #optima-read-aloud .ora-kicker { font-size: 11px; color: #1B6A94; letter-spacing: 0.4px; margin-bottom: 10px; }
+    #optima-read-aloud .ora-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    #optima-read-aloud .ora-controls button { border-radius: 8px; padding: 8px 16px; font-size: 14px; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+    #ora-play { background: #0E1C42; color: #FFFFFF; border: 1.5px solid #0E1C42; }
+    #ora-play:hover:enabled { background: #1B2D5E; }
+    #ora-play:disabled { background: #D0D9E8; border-color: #D0D9E8; color: #6b7a99; cursor: default; }
+    #ora-stop { background: #FFFFFF; color: #0E1C42; border: 1.5px solid #D0D9E8; }
+    #ora-stop:hover:enabled { background: #F4F6FA; border-color: #55C8E8; }
+    #ora-stop:disabled { color: #999; border-color: #E4E9F2; cursor: default; }
+    #optima-read-aloud .ora-speed { font-size: 12px; color: #6b7a99; display: flex; align-items: center; gap: 6px; }
+    #ora-rate { font-family: inherit; font-size: 13px; color: #0E1C42; border: 1.5px solid #D0D9E8; border-radius: 6px; padding: 5px 8px; background: #FFFFFF; }
+    #ora-status { font-size: 12px; color: #666; }
+    .ora-highlight { background: #FDF3E3 !important; box-shadow: inset 4px 0 0 #C7922C; border-radius: 4px; transition: background 0.2s; }
+</style>
+    <div class="ora-kicker">&#128266; READ ALOUD &mdash; LISTEN TO THIS PAGE</div>
+    <div class="ora-controls">
+        <button id="ora-play" type="button" aria-label="Listen to this page">&#9654;&#65039; Listen</button>
+        <button id="ora-stop" type="button" aria-label="Stop reading" disabled>&#9632; Stop</button>
+        <label class="ora-speed">Speed
+            <select id="ora-rate" aria-label="Reading speed">
+                <option value="0.8">Slower</option>
+                <option value="1" selected>Normal</option>
+                <option value="1.25">Faster</option>
+            </select>
+        </label>
+        <span id="ora-status" role="status" aria-live="polite"></span>
+    </div>
+<script>
+(function () {
+    "use strict";
+    var playBtn  = document.getElementById("ora-play");
+    var stopBtn  = document.getElementById("ora-stop");
+    var rateSel  = document.getElementById("ora-rate");
+    var statusEl = document.getElementById("ora-status");
+
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+        playBtn.disabled = true;
+        rateSel.disabled = true;
+        statusEl.textContent = "Read-aloud is not supported in this browser.";
+        return;
+    }
+
+    var LABEL_PLAY   = "▶️ Listen";
+    var LABEL_PAUSE  = "⏸️ Pause";
+    var LABEL_RESUME = "▶️ Resume";
+    var BLOCK_SEL = "p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, dt, dd, figcaption, div";
+    var SKIP_SEL  = "#optima-read-aloud, [data-ra-skip], button, script, style, select, noscript, iframe";
+
+    var queue = [];        // [{ el, text }] — one entry per sentence
+    var idx = 0;
+    var playing = false, paused = false, stopping = false;
+    var currentBlock = null;
+    var currentUtterance = null;  // held to dodge a Chrome garbage-collection bug
+
+    var voices = [];
+    function loadVoices() { voices = window.speechSynthesis.getVoices(); }
+    loadVoices();
+    if ("onvoiceschanged" in window.speechSynthesis) {
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+    function pickVoice() {
+        if (!voices.length) loadVoices();
+        var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
+        return en.filter(function (v) { return /natural/i.test(v.name); })[0]
+            || en.filter(function (v) { return /google us english/i.test(v.name); })[0]
+            || en.filter(function (v) { return v.default; })[0]
+            || en[0] || null;
+    }
+
+    function isVisible(el) {
+        return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    }
+
+    // Walk text nodes, attach each to its nearest block ancestor, split into sentences.
+    function collectQueue() {
+        var root = document.querySelector("[data-readaloud-root]")
+                || document.querySelector(".canvas-frame")
+                || document.body;
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+        var items = [];   // [{ el, text }] — one entry per block, in reading order
+        var node;
+        while ((node = walker.nextNode())) {
+            if (!/\S/.test(node.textContent)) continue;
+            var el = node.parentElement;
+            if (!el || el.closest(SKIP_SEL)) continue;
+            if (!isVisible(el)) continue;
+            var block = el.closest(BLOCK_SEL) || root;
+            var last = items[items.length - 1];
+            if (last && last.el === block) last.text += " " + node.textContent;
+            else items.push({ el: block, text: node.textContent });
+        }
+        var q = [];
+        items.forEach(function (item) {
+            var clean = item.text.replace(/\s+/g, " ").trim();
+            if (!clean) return;
+            var sentences = clean.match(/[^.!?]+[.!?]+[”"')\]]*\s*|[^.!?]+$/g) || [clean];
+            sentences.forEach(function (s) {
+                s = s.trim();
+                if (s) q.push({ el: item.el, text: s });
+            });
+        });
+        return q;
+    }
+
+    function highlight(el) {
+        if (el === currentBlock) return;
+        clearHighlight();
+        currentBlock = el;
+        if (el && el !== document.body) {
+            el.classList.add("ora-highlight");
+            try { el.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+        }
+    }
+    function clearHighlight() {
+        if (currentBlock) currentBlock.classList.remove("ora-highlight");
+        currentBlock = null;
+    }
+
+    function speakNext() {
+        if (idx >= queue.length) { finish("Finished reading this page."); return; }
+        var item = queue[idx];
+        highlight(item.el);
+        var u = new SpeechSynthesisUtterance(item.text);
+        u.rate = parseFloat(rateSel.value) || 1;
+        var v = pickVoice();
+        if (v) u.voice = v;
+        u.onend = function () {
+            if (stopping) return;
+            idx++;
+            speakNext();
+        };
+        u.onerror = function (e) {
+            if (stopping || e.error === "canceled" || e.error === "interrupted") return;
+            idx++;
+            speakNext();
+        };
+        currentUtterance = u;
+        window.speechSynthesis.speak(u);
+        statusEl.textContent = "Reading… " + (idx + 1) + " / " + queue.length;
+    }
+
+    function finish(message) {
+        playing = false;
+        paused = false;
+        clearHighlight();
+        playBtn.textContent = LABEL_PLAY;
+        stopBtn.disabled = true;
+        statusEl.textContent = message || "";
+        currentUtterance = null;
+    }
+
+    playBtn.addEventListener("click", function () {
+        if (playing && !paused) {
+            window.speechSynthesis.pause();
+            paused = true;
+            playBtn.textContent = LABEL_RESUME;
+            statusEl.textContent = "Paused";
+            return;
+        }
+        if (playing && paused) {
+            window.speechSynthesis.resume();
+            paused = false;
+            playBtn.textContent = LABEL_PAUSE;
+            statusEl.textContent = "Reading… " + (idx + 1) + " / " + queue.length;
+            return;
+        }
+        queue = collectQueue();
+        if (!queue.length) { statusEl.textContent = "Nothing to read on this page."; return; }
+        idx = 0;
+        stopping = false;
+        playing = true;
+        paused = false;
+        window.speechSynthesis.cancel();
+        playBtn.textContent = LABEL_PAUSE;
+        stopBtn.disabled = false;
+        speakNext();
+    });
+
+    stopBtn.addEventListener("click", function () {
+        stopping = true;
+        window.speechSynthesis.cancel();
+        finish("");
+    });
+
+    // Changing speed mid-read restarts the current sentence at the new rate.
+    rateSel.addEventListener("change", function () {
+        if (!playing || paused) return;
+        stopping = true;
+        window.speechSynthesis.cancel();
+        setTimeout(function () { stopping = false; speakNext(); }, 60);
+    });
+
+    window.addEventListener("pagehide", function () { window.speechSynthesis.cancel(); });
+})();
+</script>
+</div>
+<!-- ═══ END OPTIMA READ-ALOUD PLAYER ═══ -->
+
+
+<section class="tab" data-title="Jazz Begins">
+  <h2>🎺 Welcome to the Jazz Club</h2>
+  <div class="goals"><div class="gh">🎯 Today's goals</div><ul><li>I will be able to tell where jazz came from.</li><li>I will be able to hear the difference between an even beat and a swing beat.</li><li>I will be able to make up a short musical answer of my own.</li></ul></div>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w13-l1-m1"><b class="name">MS. MELODY</b>Come in, the lights are warm and the band is ready! Today we meet <b>jazz</b>. It is music that loves to bounce, play, and surprise you.</div></div>
+  <p class="ainote">🤖 Ms. Melody is an AI tutor. Her picture and voice were made with AI, and her answers were written ahead of time for this lesson.</p>
+  <div class="act"><span class="num">1</span><h3>Your name</h3><input type="text" data-save="name" placeholder="Your first and last name"></div>
+  <p>Jazz grew up in <b>New Orleans</b>, a city in the United States, more than one hundred years ago. It was created by <b>African American musicians</b>.</p>
+  <p>Jazz grew out of earlier music called the <b>blues</b>. The blues often tells how people feel.</p>
+  <div class="road">
+    <div><b>The blues</b>Songs that share feelings</div><span>➜</span>
+    <div><b>New Orleans</b>Musicians mix sounds in a busy city</div><span>➜</span>
+    <div><b>Jazz</b>A bouncy new kind of music</div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><div class="word">Improvise</div><p>Make music up as you go, right in the moment. No one wrote it down first.</p></div>
+    <div class="card"><div class="word">Swing</div><p>A bouncy, swaying feeling that makes you want to tap your foot.</p></div>
+  </div>
+  <h3>Watch: the birth of jazz</h3>
+  <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/1eRNRzyX3ac" title="The Birth of Jazz" allowfullscreen></iframe></div>
+  <p class="credit"><a href="https://www.youtube.com/watch?v=1eRNRzyX3ac" target="_blank" rel="noopener">▶ Watch on YouTube</a> · Video hosted on YouTube. It belongs to its creator and is shared here for learning.</p>
+  <div class="act g"><span class="num">2</span><h3>Where did it come from?</h3>
+    <p>Which older music did jazz grow out of?</p>
+    <div class="choice" data-q="blues" data-label="Music jazz grew out of" data-ans="The blues" data-ok="Yes! Jazz grew out of the blues." data-no="Look at the first box on the road picture."><button>Rock and roll</button><button>Video game music</button><button>The blues</button><button>Pop songs of today</button></div>
+    <p>Who created jazz?</p>
+    <div class="choice" data-q="who" data-label="Who created jazz" data-ans="African American musicians" data-ok="Right! African American musicians created jazz." data-no="Read the first paragraph about New Orleans again."><button>African American musicians</button><button>Kings and queens in Europe</button><button>One composer in Germany</button></div>
+  </div>
+  <div class="next"><button class="btn">Continue to Street Parade →</button></div>
+</section>
+
+<section class="tab" data-title="Street Parade">
+  <h2>🎉 Join the parade</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w13-l1-m2"><b class="name">MS. MELODY</b>Hear that? A street parade is coming! Walk with the band through four stops. At the last stop, <b>you</b> become the jazz player.</div></div>
+  <div class="act"><span class="num">3</span><h3>Walk the parade route</h3>
+    <p>Use <b>Walk forward</b> to visit all four stops.</p>
+    <div class="walk3d" data-room="parade" data-theme="street" data-title="A New Orleans Street Parade" data-obl-immersive="first-person 3D walk: march through a street parade, hear the instruments, compare an even beat with a swing beat, and make up an answer phrase">
+      <div class="stop" data-name="The City">
+        <h3>A city full of sound</h3>
+        <div class="map"><div class="town" aria-hidden="true">🏘️🎺🏠🥁🏘️</div><div class="river"></div><div><b>New Orleans</b> sits beside the big Mississippi River.</div></div>
+        <p>Bands played outside: in parks, at parties, and marching down the street.</p>
+        <button class="btn green" id="marchBtn">▶ Hear a marching drum</button>
+      </div>
+      <div class="stop" data-name="The Band">
+        <p>Tap each sound. Then look at the pictures.</p>
+        <div class="band">
+          <div><img src="img/trumpet-met.jpg" alt="A real trumpet"><button class="btn" onclick="clip('trumpet-melody',5)">▶ Trumpet</button></div>
+          <div><img src="img/trombone-met.jpg" alt="A real trombone"><button class="btn" onclick="clip('trombone-melody',5)">▶ Trombone</button></div>
+          <div><img src="img/clarinet-met.jpg" alt="A real clarinet"><button class="btn" onclick="clip('clarinet-melody',5)">▶ Clarinet</button></div>
+          <div><img src="img/tuba-met.jpg" alt="A real tuba"><button class="btn" onclick="clip('tuba-melody',5)">▶ Tuba</button></div>
+        </div>
+        <p>Which one has a long slide?</p>
+        <div class="choice" data-q="slide" data-label="Instrument with a slide" data-ans="Trombone" data-ok="Yes! The trombone player slides to change notes." data-no="Look at the four pictures for one very long, thin tube."><button>Trumpet</button><button>Tuba</button><button>Trombone</button></div>
+        <p style="font-size:12.5px;color:#8a7a5a">Trumpet made 1862 to 1865 (<a href="https://commons.wikimedia.org/wiki/File:Valve_Trumpet_in_B-flat_MET_DP-12679-159.jpg" target="_blank" rel="noopener">source</a>). Trombone made in the middle 1800s (<a href="https://commons.wikimedia.org/wiki/File:Trombone_MET_DP-12679-119.jpg" target="_blank" rel="noopener">source</a>). Clarinet made in Belgium (<a href="https://commons.wikimedia.org/wiki/File:Clarinet_in_B-flat_MET_DP302568.jpg" target="_blank" rel="noopener">source</a>). Tuba made around 1850 (<a href="https://commons.wikimedia.org/wiki/File:Tuba_MET_DP340077.jpg" target="_blank" rel="noopener">source</a>). All from The Metropolitan Museum of Art, public domain.</p>
+      </div>
+      <div class="stop" data-name="Swing Corner">
+        <h3>Even or bouncy?</h3>
+        <p>A <b>swing</b> beat feels like skipping: long, short, long, short.</p>
+        <div class="swingpic" aria-label="Long and short blocks in a pattern"><i style="flex:2"></i><i style="flex:1"></i><i style="flex:2"></i><i style="flex:1"></i><i style="flex:2"></i><i style="flex:1"></i></div>
+        <button class="btn" id="beatA">▶ Beat A</button> <button class="btn" id="beatB">▶ Beat B</button>
+        <p>Which one swings?</p>
+        <div class="choice" data-q="swingear" data-label="Which beat swings" data-ans="Beat B" data-ok="Yes! Beat B goes long, short, long, short. Feel that bounce?" data-no="Listen again. Which one sounds like skipping?"><button>Beat A</button><button>Beat B</button><button>Both are the same</button></div>
+      </div>
+      <div class="stop" data-name="Your Turn">
+        <h3>Call and answer</h3>
+        <p>The band plays a <b>call</b>:</p>
+        <div class="callbox"><span>G</span><span>A</span><span>G</span><span>E</span></div>
+        <button class="btn" id="callBtn">▶ Hear the call</button>
+        <p>Make up your <b>answer</b>. Pick one note for each of 4 beats. There is no wrong note.</p>
+        <div class="grid4" id="ansGrid"></div>
+        <button class="btn green" id="bothBtn">▶ Play call and answer</button>
+        <div class="fb" id="ansFb"></div>
+      </div>
+    </div>
+  </div>
+  <div class="next"><button class="btn">Continue to My Notes →</button></div>
+</section>
+
+<section class="tab" data-title="My Notes">
+  <h2>📝 My jazz notes</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w13-l1-m3"><b class="name">MS. MELODY</b>You walked the whole route and answered the band! Now listen to two endings and trust your ears.</div></div>
+  <div class="act g"><span class="num">4</span><h3>Does it sound finished?</h3>
+    <button class="btn" id="end1">▶ Ending 1</button> <button class="btn" id="end2">▶ Ending 2</button>
+    <p>Which ending sounds finished, like coming home?</p>
+    <div class="choice" data-q="home" data-label="Finished ending" data-ans="Ending 2" data-ok="Yes! Ending 2 lands on C, the home note here." data-no="Play both again. One sounds like it is still waiting."><button>Ending 1</button><button>Ending 2</button></div>
+  </div>
+  <div class="act"><span class="num">5</span>
+    <h3>What makes jazz special? Use your own words.</h3>
+    <textarea id="ans-special" data-save="special" data-label="What makes jazz special" placeholder="Jazz is special because ..."></textarea>
+    <h3>Tell about the answer you made in the parade. How did it feel?</h3>
+    <textarea id="ans-answer" data-save="answer" data-label="My answer phrase" placeholder="When I made up my answer, I ..."></textarea>
+  </div>
+  <details class="ask"><summary>💬 Ask Ms. Melody</summary><div class="qs"><button data-a="Yes! Jazz players practice a lot. Practice helps their fingers and ears get ready, so new ideas can come out easily.">Do jazz players practice?</button><button data-a="Start small. Pick two or three notes you like and play them in a new order. That is already your own idea.">How can I start making things up?</button><button data-a="Call and answer is like talking with music. One player or group plays a short idea, and another plays a reply.">What is call and answer?</button></div><div class="ans"></div></details>
+  <div class="act"><span class="num">6</span><h3>Before you turn in</h3><div class="checklist"><label><input type="checkbox"> I visited all four parade stops.</label><label><input type="checkbox"> I made my own answer phrase.</label><label><input type="checkbox"> I wrote two answers.</label></div><button class="btn green" id="pdfBtn">📄 Save my PDF</button></div>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w13-l1-m4"><b class="name">MS. MELODY</b>You made music that did not exist until you played it. That takes a brave heart. Bravo, jazz player!</div></div>
+</section>
+</main>
+<footer>Music Intermediate I · Optima Academy Online · Academic Design and Curriculum · Sounds on this page are made by your browser. Videos belong to their creators.</footer>
+<script src="kit.js"></script>
+<script src="fall.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const F = { C: FR.C4, D: FR.D4, E: FR.E4, G: FR.G4, A: FR.A4 };
+  const LOW = ['C', 'D', 'E', 'G', 'A'], CALL = ['G', 'A', 'G', 'E'];
+  const key = LID + ':answer-notes';
+  let pick = JSON.parse(localStorage.getItem(key) || '[null,null,null,null]');
+  const grid = $('ansGrid');
+  function drawGrid() {
+    grid.innerHTML = '';
+    pick.forEach((p, beat) => {
+      const col = document.createElement('div');
+      LOW.forEach(n => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = n;
+        b.setAttribute('aria-label', 'Beat ' + (beat + 1) + ', note ' + n);
+        b.className = p === n ? 'on' : '';
+        b.onclick = () => { pick[beat] = n; localStorage.setItem(key, JSON.stringify(pick)); tone(F[n], .4); drawGrid(); };
+        col.appendChild(b);
+      });
+      const lab = document.createElement('span'); lab.textContent = 'Beat ' + (beat + 1); col.appendChild(lab);
+      grid.appendChild(col);
+    });
+    const done = pick.filter(Boolean).length;
+    $('ansFb').className = 'fb ' + (done === 4 ? 'ok' : '');
+    $('ansFb').textContent = done === 4 ? 'Your answer: ' + pick.join(' ') + '. Play it with the call!' : done + ' of 4 beats picked.';
+  }
+  drawGrid();
+  const line = (list, start) => list.forEach((n, i) => setTimeout(() => { if (n) { tone(F[n], .4); click(i === 0); } }, start + i * 500));
+  $('callBtn').onclick = () => line(CALL, 0);
+  $('bothBtn').onclick = () => { line(CALL, 0); line(pick, 2000); };
+  $('marchBtn').onclick = () => { for (let i = 0; i < 8; i++) setTimeout(() => { drum(i % 2 ? 220 : 130); }, i * 450); };
+  function beat(swing) {
+    const long = swing ? 400 : 300;
+    for (let i = 0; i < 4; i++) {
+      setTimeout(() => { drum(); tone(FR.G4, .22); }, i * 600);
+      setTimeout(() => { click(false); tone(FR.E4, .16); }, i * 600 + long);
+    }
+  }
+  $('beatA').onclick = () => beat(false);
+  $('beatB').onclick = () => beat(true);
+  $('end1').onclick = () => playNotes(['G4', 'E4', 'C4', 'D4'], { gap: .45 });
+  $('end2').onclick = () => playNotes(['G4', 'E4', 'D4', 'C4'], { gap: .45 });
+  window.pdfExtra = () => '<h3>My jazz answer phrase</h3><p>Call: G A G E. My answer: ' + pick.map(p => p || '_').join(' ') + '</p>';
+})();
+</script>
+<script type="application/json" id="obl-config">{"subject": "other", "lesson": "5013090-w13-l1-what-is-jazz", "title": "Lesson 1 · What Is Jazz?", "grading": {"points": 10}, "pad": {"paper": "lined", "required": false}}</script>
+<!-- OBL:start -->
+<link rel="stylesheet" href="obl/obl.css">
+<script src="obl/obl.js"></script>
+<script src="obl/obl-pad.js"></script>
+<!-- OBL:end -->
+<script type="application/json" id="optima-standards">{"schema":"optima-standards-inpage/1","course":"5013090","tagged":"2026-12-31","frameworks":[{"id":"fl","state":"FL","label":"Florida Course Standards (B.E.S.T. / NGSSS via CPALMS)"},{"id":"tx","state":"TX","label":"TEKS"},{"id":"al","state":"AL","label":"Alabama Course of Study"},{"id":"ar","state":"AR","label":"Arkansas Academic Standards"},{"id":"mo","state":"MO","label":"Missouri Learning Standards"}],"item":[{"fw":"fl","code":"MU.3.H.2.1","role":"assess"},{"fw":"tx","code":"117.112(b)(5)(B)","role":"assess"},{"fw":"tx","code":"117.112(b)(4)(B)","role":"practice"},{"fw":"tx","code":"117.112(b)(6)(B)","role":"assess"},{"fw":"mo","code":"MU:Cr1A.3b","role":"practice"}],"blocks":{"your-name":{"hash":"c7e17a8503d9","tags":[{"fw":"fl","code":"MU.3.H.2.1","role":"teach"},{"fw":"tx","code":"117.112(b)(5)(B)","role":"teach"}]},"where-did-it-come-from":{"hash":"c374d72aaa8d","tags":[{"fw":"fl","code":"MU.3.H.2.1","role":"assess"}]},"even-or-bouncy":{"hash":"482cfd531174","tags":[{"fw":"tx","code":"117.112(b)(6)(B)","role":"assess"},{"fw":"tx","code":"117.112(b)(4)(B)","role":"practice"},{"fw":"mo","code":"MU:Cr1A.3b","role":"practice"}]},"does-it-sound-finished":{"hash":"af9c3e6538c1","tags":[{"fw":"tx","code":"117.112(b)(5)(B)","role":"assess"}]}}}</script>
+</body></html>

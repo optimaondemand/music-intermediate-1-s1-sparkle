@@ -1,0 +1,22 @@
+{
+ "guitar-benedid-met": {
+  "source": "The Metropolitan Museum of Art (Open Access, public domain)",
+  "title": "Guitar",
+  "maker": "Joseph Benedid",
+  "date": "1787",
+  "license": "Public domain (CC0)",
+  "url": "https://www.metmuseum.org/art/collection/search/503430",
+  "accession": "1992.1.2",
+  "culture": "Spanish"
+ },
+ "piano-cristofori-met": {
+  "source": "The Metropolitan Museum of Art (Open Access, public domain)",
+  "title": "Grand Piano",
+  "maker": "Bartolomeo Cristofori",
+  "date": "1720",
+  "license": "Public domain (CC0)",
+  "url": "https://www.metmuseum.org/art/collection/search/501788",
+  "accession": "89.4.1219a–c",
+  "culture": "Italian (Florence)"
+ }
+}

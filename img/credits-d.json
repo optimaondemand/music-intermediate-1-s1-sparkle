@@ -1,0 +1,34 @@
+[
+ {
+  "file": "img/mozart-krafft.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Barbara_Krafft_-_Portr%C3%A4t_Wolfgang_Amadeus_Mozart_(1819).jpg",
+  "title": "Portrait of Wolfgang Amadeus Mozart",
+  "maker": "Barbara Krafft",
+  "date": "1819",
+  "license": "Public domain"
+ },
+ {
+  "file": "img/bach-violin-autograph.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:BWV1001_adagio_autograph_manuscript_1720.jpeg",
+  "title": "BWV 1001 Adagio, autograph manuscript",
+  "maker": "J. S. Bach",
+  "date": "1720",
+  "license": "Public domain"
+ },
+ {
+  "file": "img/antiphonary-leaf.jpg",
+  "source": "https://www.metmuseum.org/art/collection/search/466716",
+  "title": "Manuscript Leaf, from an Antiphonary",
+  "maker": "German",
+  "date": "second quarter 15th century",
+  "license": "Public domain (Met Open Access)"
+ },
+ {
+  "file": "img/metronome.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Metronome_MET_215848.jpg",
+  "title": "Metronome",
+  "maker": "Johann Nepomuk Maelzel",
+  "date": "circa 1821",
+  "license": "CC0"
+ }
+]

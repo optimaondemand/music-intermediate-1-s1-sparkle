@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 2 · Music Reading Review Challenge</title>
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="fall.css">
+<style>
+.vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}
+.vals>div{border:3px solid var(--purple);border-radius:16px;background:#fff;padding:10px;text-align:center}
+.vals b{display:block;color:var(--navy)}
+.lengths{margin:10px 0}
+.lengths div{display:flex;gap:4px;align-items:center;margin:5px 0;font-size:14px;font-weight:800;color:var(--navy)}
+.lengths span{flex:0 0 92px}
+.lengths i{display:block;flex:0 0 calc((100% - 112px)/4);height:20px;background:var(--green);border-radius:6px}
+.stars{font-size:38px;text-align:center;letter-spacing:10px;color:var(--gold)}
+.pickway button{margin:4px}
+.pickway button.on{background:var(--green);color:#fff;border-color:var(--green)}
+</style></head>
+<body data-lesson="mi1s1-w14-l2">
+<header class="top"><div><div class="brand">OPTIMA ACADEMY ONLINE · MUSIC INTERMEDIATE I</div><h1><a href="index.html" title="Back to the Fall map">Lesson 2 · Music Reading Review Challenge</a></h1><div class="meta">Week 14 · The Jazz Club · Lesson 2 of 2 · 10 points · about 20 minutes</div></div>
+<div class="tools"><button class="btn ghost" id="fs-btn">⛶ Full screen</button></div></header>
+<div class="progress"><div class="bar"><div class="fill"></div></div><nav class="path"></nav></div>
+<main>
+<div id="optima-read-aloud">
+<style>
+    #optima-read-aloud { background: linear-gradient(135deg, #E8F6FB 0%, #F4F9FC 100%); border: 1px solid #C5DCE5; border-left: 5px solid #2196D0; border-radius: 8px; padding: 14px 18px; margin: 0 0 20px 0; }
+    #optima-read-aloud .ora-kicker { font-size: 11px; color: #1B6A94; letter-spacing: 0.4px; margin-bottom: 10px; }
+    #optima-read-aloud .ora-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    #optima-read-aloud .ora-controls button { border-radius: 8px; padding: 8px 16px; font-size: 14px; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+    #ora-play { background: #0E1C42; color: #FFFFFF; border: 1.5px solid #0E1C42; }
+    #ora-play:hover:enabled { background: #1B2D5E; }
+    #ora-play:disabled { background: #D0D9E8; border-color: #D0D9E8; color: #6b7a99; cursor: default; }
+    #ora-stop { background: #FFFFFF; color: #0E1C42; border: 1.5px solid #D0D9E8; }
+    #ora-stop:hover:enabled { background: #F4F6FA; border-color: #55C8E8; }
+    #ora-stop:disabled { color: #999; border-color: #E4E9F2; cursor: default; }
+    #optima-read-aloud .ora-speed { font-size: 12px; color: #6b7a99; display: flex; align-items: center; gap: 6px; }
+    #ora-rate { font-family: inherit; font-size: 13px; color: #0E1C42; border: 1.5px solid #D0D9E8; border-radius: 6px; padding: 5px 8px; background: #FFFFFF; }
+    #ora-status { font-size: 12px; color: #666; }
+    .ora-highlight { background: #FDF3E3 !important; box-shadow: inset 4px 0 0 #C7922C; border-radius: 4px; transition: background 0.2s; }
+</style>
+    <div class="ora-kicker">&#128266; READ ALOUD &mdash; LISTEN TO THIS PAGE</div>
+    <div class="ora-controls">
+        <button id="ora-play" type="button" aria-label="Listen to this page">&#9654;&#65039; Listen</button>
+        <button id="ora-stop" type="button" aria-label="Stop reading" disabled>&#9632; Stop</button>
+        <label class="ora-speed">Speed
+            <select id="ora-rate" aria-label="Reading speed">
+                <option value="0.8">Slower</option>
+                <option value="1" selected>Normal</option>
+                <option value="1.25">Faster</option>
+            </select>
+        </label>
+        <span id="ora-status" role="status" aria-live="polite"></span>
+    </div>
+<script>
+(function () {
+    "use strict";
+    var playBtn  = document.getElementById("ora-play");
+    var stopBtn  = document.getElementById("ora-stop");
+    var rateSel  = document.getElementById("ora-rate");
+    var statusEl = document.getElementById("ora-status");
+
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+        playBtn.disabled = true;
+        rateSel.disabled = true;
+        statusEl.textContent = "Read-aloud is not supported in this browser.";
+        return;
+    }
+
+    var LABEL_PLAY   = "▶️ Listen";
+    var LABEL_PAUSE  = "⏸️ Pause";
+    var LABEL_RESUME = "▶️ Resume";
+    var BLOCK_SEL = "p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, dt, dd, figcaption, div";
+    var SKIP_SEL  = "#optima-read-aloud, [data-ra-skip], button, script, style, select, noscript, iframe";
+
+    var queue = [];        // [{ el, text }] — one entry per sentence
+    var idx = 0;
+    var playing = false, paused = false, stopping = false;
+    var currentBlock = null;
+    var currentUtterance = null;  // held to dodge a Chrome garbage-collection bug
+
+    var voices = [];
+    function loadVoices() { voices = window.speechSynthesis.getVoices(); }
+    loadVoices();
+    if ("onvoiceschanged" in window.speechSynthesis) {
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+    function pickVoice() {
+        if (!voices.length) loadVoices();
+        var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
+        return en.filter(function (v) { return /natural/i.test(v.name); })[0]
+            || en.filter(function (v) { return /google us english/i.test(v.name); })[0]
+            || en.filter(function (v) { return v.default; })[0]
+            || en[0] || null;
+    }
+
+    function isVisible(el) {
+        return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    }
+
+    // Walk text nodes, attach each to its nearest block ancestor, split into sentences.
+    function collectQueue() {
+        var root = document.querySelector("[data-readaloud-root]")
+                || document.querySelector(".canvas-frame")
+                || document.body;
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+        var items = [];   // [{ el, text }] — one entry per block, in reading order
+        var node;
+        while ((node = walker.nextNode())) {
+            if (!/\S/.test(node.textContent)) continue;
+            var el = node.parentElement;
+            if (!el || el.closest(SKIP_SEL)) continue;
+            if (!isVisible(el)) continue;
+            var block = el.closest(BLOCK_SEL) || root;
+            var last = items[items.length - 1];
+            if (last && last.el === block) last.text += " " + node.textContent;
+            else items.push({ el: block, text: node.textContent });
+        }
+        var q = [];
+        items.forEach(function (item) {
+            var clean = item.text.replace(/\s+/g, " ").trim();
+            if (!clean) return;
+            var sentences = clean.match(/[^.!?]+[.!?]+[”"')\]]*\s*|[^.!?]+$/g) || [clean];
+            sentences.forEach(function (s) {
+                s = s.trim();
+                if (s) q.push({ el: item.el, text: s });
+            });
+        });
+        return q;
+    }
+
+    function highlight(el) {
+        if (el === currentBlock) return;
+        clearHighlight();
+        currentBlock = el;
+        if (el && el !== document.body) {
+            el.classList.add("ora-highlight");
+            try { el.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+        }
+    }
+    function clearHighlight() {
+        if (currentBlock) currentBlock.classList.remove("ora-highlight");
+        currentBlock = null;
+    }
+
+    function speakNext() {
+        if (idx >= queue.length) { finish("Finished reading this page."); return; }
+        var item = queue[idx];
+        highlight(item.el);
+        var u = new SpeechSynthesisUtterance(item.text);
+        u.rate = parseFloat(rateSel.value) || 1;
+        var v = pickVoice();
+        if (v) u.voice = v;
+        u.onend = function () {
+            if (stopping) return;
+            idx++;
+            speakNext();
+        };
+        u.onerror = function (e) {
+            if (stopping || e.error === "canceled" || e.error === "interrupted") return;
+            idx++;
+            speakNext();
+        };
+        currentUtterance = u;
+        window.speechSynthesis.speak(u);
+        statusEl.textContent = "Reading… " + (idx + 1) + " / " + queue.length;
+    }
+
+    function finish(message) {
+        playing = false;
+        paused = false;
+        clearHighlight();
+        playBtn.textContent = LABEL_PLAY;
+        stopBtn.disabled = true;
+        statusEl.textContent = message || "";
+        currentUtterance = null;
+    }
+
+    playBtn.addEventListener("click", function () {
+        if (playing && !paused) {
+            window.speechSynthesis.pause();
+            paused = true;
+            playBtn.textContent = LABEL_RESUME;
+            statusEl.textContent = "Paused";
+            return;
+        }
+        if (playing && paused) {
+            window.speechSynthesis.resume();
+            paused = false;
+            playBtn.textContent = LABEL_PAUSE;
+            statusEl.textContent = "Reading… " + (idx + 1) + " / " + queue.length;
+            return;
+        }
+        queue = collectQueue();
+        if (!queue.length) { statusEl.textContent = "Nothing to read on this page."; return; }
+        idx = 0;
+        stopping = false;
+        playing = true;
+        paused = false;
+        window.speechSynthesis.cancel();
+        playBtn.textContent = LABEL_PAUSE;
+        stopBtn.disabled = false;
+        speakNext();
+    });
+
+    stopBtn.addEventListener("click", function () {
+        stopping = true;
+        window.speechSynthesis.cancel();
+        finish("");
+    });
+
+    // Changing speed mid-read restarts the current sentence at the new rate.
+    rateSel.addEventListener("change", function () {
+        if (!playing || paused) return;
+        stopping = true;
+        window.speechSynthesis.cancel();
+        setTimeout(function () { stopping = false; speakNext(); }, 60);
+    });
+
+    window.addEventListener("pagehide", function () { window.speechSynthesis.cancel(); });
+})();
+</script>
+</div>
+<!-- ═══ END OPTIMA READ-ALOUD PLAYER ═══ -->
+
+
+<section class="tab" data-title="Note Values">
+  <h2>🎼 Remember the note values</h2>
+  <div class="goals"><div class="gh">🎯 Today's goals</div><ul><li>I will be able to tell how many beats whole, half, quarter and eighth notes get.</li><li>I will be able to clap, say or sing a short reading exercise with a steady beat.</li><li>I will be able to explain how practice makes reading easier.</li></ul></div>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w14-l2-m1"><b class="name">MS. MELODY</b>It is challenge time! Warm up your eyes, ears and hands. Play it, sing it, read it, and repeat.</div></div>
+  <p class="ainote">🤖 Ms. Melody is an AI tutor. Her picture and voice were made with AI, and her answers were written ahead of time for this lesson.</p>
+  <div class="act"><span class="num">1</span><h3>Your name</h3><input type="text" data-save="name" placeholder="Your first and last name"></div>
+  <div class="vals">
+    <div><div id="vW"></div><b>Whole note</b>4 beats</div>
+    <div><div id="vH"></div><b>Half note</b>2 beats</div>
+    <div><div id="vQ"></div><b>Quarter note</b>1 beat</div>
+    <div><div id="vE"></div><b>Two eighth notes</b>1 beat, split in half</div>
+  </div>
+  <div class="lengths" aria-label="Bars showing how long each note lasts">
+    <div><span>Whole</span><i></i><i></i><i></i><i></i></div>
+    <div><span>Half</span><i></i><i></i></div>
+    <div><span>Quarter</span><i></i></div>
+  </div>
+  <div class="act g"><span class="num">2</span><h3>Quick beats</h3>
+    <p>How many beats does a quarter note get?</p>
+    <div class="choice" data-q="qbeats" data-label="Quarter note beats" data-ans="1 beat" data-ok="Yes! One beat." data-no="It is the note you tap once."><button>4 beats</button><button>2 beats</button><button>3 beats</button><button>1 beat</button></div>
+    <p>How long do you hold a half note?</p>
+    <div class="choice" data-q="hbeats" data-label="Half note beats" data-ans="2 beats" data-ok="Right! Half of a whole note is 2 beats." data-no="A whole note is 4. Cut that in half."><button>1 beat</button><button>2 beats</button><button>4 beats</button></div>
+    <p>Two eighth notes together last...</p>
+    <div class="choice" data-q="eebeats" data-label="Two eighth notes" data-ans="1 beat" data-ok="Yes! They share one beat: ti-ti." data-no="Two quick sounds squeeze into the time of one quarter note."><button>1 beat</button><button>2 beats</button><button>8 beats</button></div>
+    <p>In a 5/4 time signature, how many beats do you count in each measure?</p>
+    <div class="choice" data-q="fivecount" data-label="Beats in 5/4" data-ans="Five" data-ok="Yes! The top number is 5, so count five." data-no="Look at the top number."><button>Two</button><button>Four</button><button>Five</button><button>Ten</button></div>
+  </div>
+  <div class="next"><button class="btn">Continue to Clap It →</button></div>
+</section>
+
+<section class="tab" data-title="Clap It">
+  <h2>👏 Challenge 1: clap it</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w14-l2-m2"><b class="name">MS. MELODY</b>Each line has four beats. Listen once, then clap with me. Say <b>ta</b> for one beat and <b>ti-ti</b> for two quick sounds.</div></div>
+  <figure class="museum"><img src="img/metronome.jpg" alt="Old wooden metronome shaped like a tall narrow tent with a long stick and a sliding block" style="max-height:260px"><figcaption>A metronome ticks a steady beat, like the one you keep when you clap.<span class="cr">Maelzel metronome, about 1821. The Metropolitan Museum of Art, CC0 public domain, via Wikimedia Commons. <a href="https://commons.wikimedia.org/wiki/File:Metronome_MET_215848.jpg" target="_blank" rel="noopener">Source</a></span></figcaption></figure>
+  <div class="act"><span class="num">3</span><h3>Three rhythm lines</h3>
+    <div id="r1"></div><button class="btn" data-r="1">▶ Line 1</button>
+    <div id="r2"></div><button class="btn" data-r="2">▶ Line 2</button>
+    <div id="r3"></div><button class="btn" data-r="3">▶ Line 3</button>
+    <p>Which line has a silent beat?</p>
+    <div class="choice" data-q="silentline" data-label="Line with a rest" data-ans="Line 3" data-ok="Yes! Line 3 ends with a rest." data-no="Look for the zigzag sign."><button>Line 1</button><button>Line 2</button><button>Line 3</button></div>
+  </div>
+  <div class="act g"><span class="num">4</span><h3>Keep a steady beat</h3>
+    <p>Tap the circle 8 times or more, as even as a clock.</p>
+    <button class="tapbtn" data-out="tapOut" data-key="steady">TAP</button><div class="fb" id="tapOut"></div>
+  </div>
+  <div class="next"><button class="btn">Continue to Read It →</button></div>
+</section>
+
+<section class="tab" data-title="Read It">
+  <h2>🎤 Challenge 2: read it</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w14-l2-m3"><b class="name">MS. MELODY</b>Now pick your way: clap it, say the letters, or sing it. Read the same line three times. Watch it get easier!</div></div>
+  <div class="act"><span class="num">5</span><h3>Your reading exercise</h3>
+    <p>Say each letter first. Tap a note to check it.</p>
+    <div id="readStaff"></div><div class="fb ok" id="readName"></div>
+    <button class="btn green" id="readPlay">▶ Play it with a steady beat</button>
+    <p>Which way will you perform it?</p>
+    <div class="pickway" id="way"><button class="btn ghost">Clap the beats</button><button class="btn ghost">Read the note names out loud</button><button class="btn ghost">Sing it</button></div>
+    <p>Perform it three times. Tap the button after each time.</p>
+    <div class="stars" id="stars" aria-live="polite"></div>
+    <div style="text-align:center"><button class="btn" id="didIt">⭐ I did it once</button> <button class="btn ghost" id="starReset">↺ Start over</button></div>
+  </div>
+  <div class="act g"><span class="num">6</span><h3>Why repeat?</h3>
+    <p>What helps music reading get easier?</p>
+    <div class="choice" data-q="practice" data-label="What makes reading easier" data-ans="Practicing it again and again" data-ok="Yes! Every time you repeat, your eyes and hands learn it better." data-no="Think about what you just did three times."><button>Looking at it only once</button><button>Practicing it again and again</button><button>Reading as fast as you can</button></div>
+  </div>
+  <div class="next"><button class="btn">Continue to My Notes →</button></div>
+</section>
+
+<section class="tab" data-title="My Notes">
+  <h2>📝 My challenge notes</h2>
+  <div class="act g"><span class="num">7</span>
+    <h3>How did your third try feel compared with your first?</h3>
+    <textarea id="ans-third" data-save="third" data-label="First try compared with third try" placeholder="The first time ... The third time ..."></textarea>
+    <h3>Perseverance means to keep trying, even when something is hard. Tell about a time you kept going.</h3>
+    <textarea id="ans-persevere" data-save="persevere" data-label="A time I kept going" placeholder="I kept going when ..."></textarea>
+  </div>
+  <details class="ask"><summary>💬 Ask Ms. Melody</summary><div class="qs"><button data-a="Slow down. Clap one beat at a time and say the sound out loud. Then try again a little faster.">What if I get lost?</button><button data-a="It is a tool that ticks at a steady speed, so you can practice keeping the beat.">What is a metronome?</button><button data-a="Read from left to right, the same way you read a story.">Which way do I read music?</button></div><div class="ans"></div></details>
+  <div class="act"><span class="num">8</span><h3>Before you turn in</h3><div class="checklist"><label><input type="checkbox"> I performed the whole exercise.</label><label><input type="checkbox"> I tried to keep a steady beat.</label><label><input type="checkbox"> I wrote two answers.</label></div><button class="btn green" id="pdfBtn">📄 Save my PDF</button></div>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w14-l2-m4"><b class="name">MS. MELODY</b>Challenge complete! You did not give up, and your reading grew. I am proud of your steady beat.</div></div>
+</section>
+</main>
+<footer>Music Intermediate I · Optima Academy Online · Academic Design and Curriculum · Sounds on this page are made by your browser. Videos belong to their creators.</footer>
+<script src="kit.js"></script>
+<script src="fall.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  [['vW', 'w'], ['vH', 'h'], ['vQ', 'q'], ['vE', 'ee']].forEach(([id, k]) => { $(id).innerHTML = rSVG([k], { target: BEATS[k] > 1 ? BEATS[k] : 1, bw: k === 'ee' ? 60 : 40, label: 'Picture of the note' }); });
+  const LINES = { 1: ['q', 'q', 'h'], 2: ['ee', 'q', 'ee', 'q'], 3: ['h', 'q', 'r'] };
+  const drawR = (k, hl) => { $('r' + k).innerHTML = '<b style="display:block;margin-top:10px">Line ' + k + '</b>' + rSVG(LINES[k], { words: true, count: true, hl }).replace('(rest)', ''); };
+  [1, 2, 3].forEach(k => drawR(k));
+  document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => playRhythm(LINES[b.dataset.r], { bpm: 80, step: i => drawR(b.dataset.r, i) }));
+  const EX = ['E4', 'F4', 'G4', 'A4', 'G4', 'F4', 'E4', 'E4'];
+  const drawS = hl => { $('readStaff').innerHTML = staffSVG(EX, { hits: true, hl, sp: 50, label: 'Eight notes that step up and then step down' }); };
+  drawS();
+  $('readStaff').addEventListener('click', e => { const n = e.target.dataset && e.target.dataset.n; if (!n) return; tone(FR[n], .6); $('readName').textContent = 'That note is ' + n[0] + '.'; });
+  $('readPlay').onclick = () => playNotes(EX, { gap: .65, step: i => { drawS(i); if (i >= 0) click(i % 4 === 0); } });
+  const wayKey = LID + ':way', starKey = LID + ':stars';
+  const ways = [...document.querySelectorAll('#way button')];
+  const markWay = () => ways.forEach(b => b.classList.toggle('on', b.textContent === localStorage.getItem(wayKey)));
+  ways.forEach(b => b.onclick = () => { localStorage.setItem(wayKey, b.textContent); markWay(); });
+  markWay();
+  let stars = +(localStorage.getItem(starKey) || 0);
+  const paintStars = () => { $('stars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars); localStorage.setItem(starKey, stars); };
+  $('didIt').onclick = () => { if (stars < 3) { stars++; if (stars === 3) chime(); } paintStars(); };
+  $('starReset').onclick = () => { stars = 0; paintStars(); };
+  paintStars();
+  window.pdfExtra = () => '<h3>My reading challenge</h3><p>How I performed it: ' + (localStorage.getItem(wayKey) || '(not picked yet)') + '<br>Times performed: ' + stars + ' of 3<br>Steady beat: ' + (TAPS.steady || '(not tried yet)') + '</p>';
+})();
+</script>
+<script type="application/json" id="obl-config">{"subject": "other", "lesson": "5013090-w14-l2-reading-challenge", "title": "Lesson 2 · Music Reading Review Challenge", "grading": {"points": 10}, "pad": {"paper": "lined", "required": false}}</script>
+<!-- OBL:start -->
+<link rel="stylesheet" href="obl/obl.css">
+<script src="obl/obl.js"></script>
+<script src="obl/obl-pad.js"></script>
+<!-- OBL:end -->
+<script type="application/json" id="optima-standards">{"schema":"optima-standards-inpage/1","course":"5013090","tagged":"2026-12-31","frameworks":[{"id":"fl","state":"FL","label":"Florida Course Standards (B.E.S.T. / NGSSS via CPALMS)"},{"id":"tx","state":"TX","label":"TEKS"},{"id":"al","state":"AL","label":"Alabama Course of Study"},{"id":"ar","state":"AR","label":"Arkansas Academic Standards"},{"id":"mo","state":"MO","label":"Missouri Learning Standards"}],"item":[{"fw":"tx","code":"117.112(b)(2)(A)","role":"assess"},{"fw":"tx","code":"117.112(b)(3)(A)","role":"practice"},{"fw":"al","code":"13","role":"assess"},{"fw":"ar","code":"PR.5","role":"practice"},{"fw":"mo","code":"MU:Pr4B.3b","role":"practice"},{"fw":"mo","code":"MU:Pr5A.3b","role":"assess"}],"blocks":{"your-name":{"hash":"dee88c9dd37d","tags":[{"fw":"tx","code":"117.112(b)(2)(A)","role":"assess"}]},"three-rhythm-lines":{"hash":"e5fe4bb5bc5c","tags":[{"fw":"tx","code":"117.112(b)(2)(A)","role":"assess"}]},"your-reading-exercise":{"hash":"1317257ef54e","tags":[{"fw":"ar","code":"PR.5","role":"practice"},{"fw":"tx","code":"117.112(b)(3)(A)","role":"practice"},{"fw":"mo","code":"MU:Pr4B.3b","role":"practice"}]},"why-repeat":{"hash":"a8b6b8c09732","tags":[{"fw":"al","code":"13","role":"assess"},{"fw":"mo","code":"MU:Pr5A.3b","role":"assess"}]}}}</script>
+</body></html>

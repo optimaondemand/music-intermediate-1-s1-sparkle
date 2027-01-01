@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 2 · Make a Melody</title>
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="fall.css">
+<style>
+.mgwrap{overflow-x:auto;margin:10px 0}
+.mgrid{display:grid;grid-template-columns:22px repeat(8,minmax(20px,1fr));gap:3px;min-width:206px;max-width:520px;margin:0 auto}
+.mgrid .lab{font-weight:800;color:var(--navy);display:grid;place-items:center;font-size:15px}
+.mgrid button{height:36px;border:2px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;padding:0;font:inherit;color:var(--navy)}
+.mgrid button.set{background:var(--purple);border-color:var(--purple)}
+.mgrid button.now{box-shadow:0 0 0 4px var(--green);position:relative}
+.mgrid .num2{text-align:center;font-size:13px;color:#8a7a5a}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.pick button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:17px;cursor:pointer;color:var(--navy)}
+.pick button.on{background:var(--green-l);border-color:var(--green);font-weight:800}
+.g3x{grid-template-columns:repeat(3,1fr)}
+@media (max-width:700px){.g3x{grid-template-columns:1fr}}
+.hillpic{display:block;width:100%;max-width:520px;margin:6px auto}
+.sing{font-size:22px;font-weight:800;text-align:center;color:var(--navy);min-height:32px}
+</style></head>
+<body data-lesson="mi1s1-w04-l2">
+<header class="top"><div><div class="brand">OPTIMA ACADEMY ONLINE · MUSIC INTERMEDIATE I</div><h1><a href="index.html" title="Back to the Fall map">Lesson 2 · Make a Melody</a></h1><div class="meta">Week 4 · The Music Makers' Workshop · Lesson 2 of 2 · 10 points · about 20 minutes</div></div>
+<div class="tools"><button class="btn ghost" id="fs-btn">⛶ Full screen</button></div></header>
+<div class="progress"><div class="bar"><div class="fill"></div></div><nav class="path"></nav></div>
+<main>
+<div id="optima-read-aloud">
+<style>
+    #optima-read-aloud { background: linear-gradient(135deg, #E8F6FB 0%, #F4F9FC 100%); border: 1px solid #C5DCE5; border-left: 5px solid #2196D0; border-radius: 8px; padding: 14px 18px; margin: 0 0 20px 0; }
+    #optima-read-aloud .ora-kicker { font-size: 11px; color: #1B6A94; letter-spacing: 0.4px; margin-bottom: 10px; }
+    #optima-read-aloud .ora-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    #optima-read-aloud .ora-controls button { border-radius: 8px; padding: 8px 16px; font-size: 14px; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+    #ora-play { background: #0E1C42; color: #FFFFFF; border: 1.5px solid #0E1C42; }
+    #ora-play:hover:enabled { background: #1B2D5E; }
+    #ora-play:disabled { background: #D0D9E8; border-color: #D0D9E8; color: #6b7a99; cursor: default; }
+    #ora-stop { background: #FFFFFF; color: #0E1C42; border: 1.5px solid #D0D9E8; }
+    #ora-stop:hover:enabled { background: #F4F6FA; border-color: #55C8E8; }
+    #ora-stop:disabled { color: #999; border-color: #E4E9F2; cursor: default; }
+    #optima-read-aloud .ora-speed { font-size: 12px; color: #6b7a99; display: flex; align-items: center; gap: 6px; }
+    #ora-rate { font-family: inherit; font-size: 13px; color: #0E1C42; border: 1.5px solid #D0D9E8; border-radius: 6px; padding: 5px 8px; background: #FFFFFF; }
+    #ora-status { font-size: 12px; color: #666; }
+    .ora-highlight { background: #FDF3E3 !important; box-shadow: inset 4px 0 0 #C7922C; border-radius: 4px; transition: background 0.2s; }
+</style>
+    <div class="ora-kicker">&#128266; READ ALOUD &mdash; LISTEN TO THIS PAGE</div>
+    <div class="ora-controls">
+        <button id="ora-play" type="button" aria-label="Listen to this page">&#9654;&#65039; Listen</button>
+        <button id="ora-stop" type="button" aria-label="Stop reading" disabled>&#9632; Stop</button>
+        <label class="ora-speed">Speed
+            <select id="ora-rate" aria-label="Reading speed">
+                <option value="0.8">Slower</option>
+                <option value="1" selected>Normal</option>
+                <option value="1.25">Faster</option>
+            </select>
+        </label>
+        <span id="ora-status" role="status" aria-live="polite"></span>
+    </div>
+<script>
+(function () {
+    "use strict";
+    var playBtn  = document.getElementById("ora-play");
+    var stopBtn  = document.getElementById("ora-stop");
+    var rateSel  = document.getElementById("ora-rate");
+    var statusEl = document.getElementById("ora-status");
+
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+        playBtn.disabled = true;
+        rateSel.disabled = true;
+        statusEl.textContent = "Read-aloud is not supported in this browser.";
+        return;
+    }
+
+    var LABEL_PLAY   = "▶️ Listen";
+    var LABEL_PAUSE  = "⏸️ Pause";
+    var LABEL_RESUME = "▶️ Resume";
+    var BLOCK_SEL = "p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, dt, dd, figcaption, div";
+    var SKIP_SEL  = "#optima-read-aloud, [data-ra-skip], button, script, style, select, noscript, iframe";
+
+    var queue = [];        // [{ el, text }] — one entry per sentence
+    var idx = 0;
+    var playing = false, paused = false, stopping = false;
+    var currentBlock = null;
+    var currentUtterance = null;  // held to dodge a Chrome garbage-collection bug
+
+    var voices = [];
+    function loadVoices() { voices = window.speechSynthesis.getVoices(); }
+    loadVoices();
+    if ("onvoiceschanged" in window.speechSynthesis) {
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+    function pickVoice() {
+        if (!voices.length) loadVoices();
+        var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
+        return en.filter(function (v) { return /natural/i.test(v.name); })[0]
+            || en.filter(function (v) { return /google us english/i.test(v.name); })[0]
+            || en.filter(function (v) { return v.default; })[0]
+            || en[0] || null;
+    }
+
+    function isVisible(el) {
+        return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    }
+
+    // Walk text nodes, attach each to its nearest block ancestor, split into sentences.
+    function collectQueue() {
+        var root = document.querySelector("[data-readaloud-root]")
+                || document.querySelector(".canvas-frame")
+                || document.body;
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+        var items = [];   // [{ el, text }] — one entry per block, in reading order
+        var node;
+        while ((node = walker.nextNode())) {
+            if (!/\S/.test(node.textContent)) continue;
+            var el = node.parentElement;
+            if (!el || el.closest(SKIP_SEL)) continue;
+            if (!isVisible(el)) continue;
+            var block = el.closest(BLOCK_SEL) || root;
+            var last = items[items.length - 1];
+            if (last && last.el === block) last.text += " " + node.textContent;
+            else items.push({ el: block, text: node.textContent });
+        }
+        var q = [];
+        items.forEach(function (item) {
+            var clean = item.text.replace(/\s+/g, " ").trim();
+            if (!clean) return;
+            var sentences = clean.match(/[^.!?]+[.!?]+[”"')\]]*\s*|[^.!?]+$/g) || [clean];
+            sentences.forEach(function (s) {
+                s = s.trim();
+                if (s) q.push({ el: item.el, text: s });
+            });
+        });
+        return q;
+    }
+
+    function highlight(el) {
+        if (el === currentBlock) return;
+        clearHighlight();
+        currentBlock = el;
+        if (el && el !== document.body) {
+            el.classList.add("ora-highlight");
+            try { el.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+        }
+    }
+    function clearHighlight() {
+        if (currentBlock) currentBlock.classList.remove("ora-highlight");
+        currentBlock = null;
+    }
+
+    function speakNext() {
+        if (idx >= queue.length) { finish("Finished reading this page."); return; }
+        var item = queue[idx];
+        highlight(item.el);
+        var u = new SpeechSynthesisUtterance(item.text);
+        u.rate = parseFloat(rateSel.value) || 1;
+        var v = pickVoice();
+        if (v) u.voice = v;
+        u.onend = function () {
+            if (stopping) return;
+            idx++;
+            speakNext();
+        };
+        u.onerror = function (e) {
+            if (stopping || e.error === "canceled" || e.error === "interrupted") return;
+            idx++;
+            speakNext();
+        };
+        currentUtterance = u;
+        window.speechSynthesis.speak(u);
+        statusEl.textContent = "Reading… " + (idx + 1) + " / " + queue.length;
+    }
+
+    function finish(message) {
+        playing = false;
+        paused = false;
+        clearHighlight();
+        playBtn.textContent = LABEL_PLAY;
+        stopBtn.disabled = true;
+        statusEl.textContent = message || "";
+        currentUtterance = null;
+    }
+
+    playBtn.addEventListener("click", function () {
+        if (playing && !paused) {
+            window.speechSynthesis.pause();
+            paused = true;
+            playBtn.textContent = LABEL_RESUME;
+            statusEl.textContent = "Paused";
+            return;
+        }
+        if (playing && paused) {
+            window.speechSynthesis.resume();
+            paused = false;
+            playBtn.textContent = LABEL_PAUSE;
+            statusEl.textContent = "Reading… " + (idx + 1) + " / " + queue.length;
+            return;
+        }
+        queue = collectQueue();
+        if (!queue.length) { statusEl.textContent = "Nothing to read on this page."; return; }
+        idx = 0;
+        stopping = false;
+        playing = true;
+        paused = false;
+        window.speechSynthesis.cancel();
+        playBtn.textContent = LABEL_PAUSE;
+        stopBtn.disabled = false;
+        speakNext();
+    });
+
+    stopBtn.addEventListener("click", function () {
+        stopping = true;
+        window.speechSynthesis.cancel();
+        finish("");
+    });
+
+    // Changing speed mid-read restarts the current sentence at the new rate.
+    rateSel.addEventListener("change", function () {
+        if (!playing || paused) return;
+        stopping = true;
+        window.speechSynthesis.cancel();
+        setTimeout(function () { stopping = false; speakNext(); }, 60);
+    });
+
+    window.addEventListener("pagehide", function () { window.speechSynthesis.cancel(); });
+})();
+</script>
+</div>
+<!-- ═══ END OPTIMA READ-ALOUD PLAYER ═══ -->
+
+
+<section class="tab" data-title="Melody Mountain">
+  <h2>⛰️ Climb Melody Mountain</h2>
+  <div class="goals"><div class="gh">🎯 Today's goals</div><ul><li>I will be able to hear a melody climb, fall and stay level.</li><li>I will be able to make and perform my own melody of eight beats.</li><li>I will be able to describe my melody with a music word.</li></ul></div>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w04-l2-m1"><b class="name">MS. MELODY</b>Today you are the composer! First, hike up Melody Mountain. Listen at every stop, and collect ideas for your own tune.</div></div>
+  <p class="ainote">🤖 Ms. Melody is an AI tutor. Her picture and voice were made with AI, and her answers were written ahead of time for this lesson.</p>
+  <div class="act"><span class="num">1</span><h3>Your name</h3><input type="text" data-save="name" placeholder="Your first and last name"></div>
+
+  <div class="act g"><span class="num">2</span><h3>Step inside: Melody Mountain</h3>
+    <p>Walk forward. Play the sound at each stop. At the top, choose a shape for your own melody.</p>
+    <div class="walk3d" data-room="mountain" data-theme="forest" data-title="Melody Mountain" data-obl-immersive="first-person walk up a mountain path: hear notes climb, slide down, stay level and roll, then choose a shape for your own melody">
+      <div class="stop" data-name="Trailhead">
+        <h3>🥾 The Trailhead</h3>
+        <svg class="hillpic" viewBox="0 0 320 130" aria-label="A mountain with a path of notes"><path d="M0 120 L90 60 L130 85 L210 15 L320 120 Z" fill="#cfe8c2" stroke="#2e8b57" stroke-width="3"/><g fill="#6b4e9e"><circle cx="40" cy="93" r="8"/><circle cx="80" cy="67" r="8"/><circle cx="130" cy="85" r="8"/><circle cx="170" cy="50" r="8"/><circle cx="210" cy="15" r="8"/></g></svg>
+        <p>Each stop plays a different kind of hill. Start with your home note, <b>C</b>.</p>
+        <button class="btn green" onclick="tone(FR.C4,1)">▶ Hear the home note</button>
+      </div>
+      <div class="stop" data-name="The Climb">
+        <h3>⬆️ The Climb</h3>
+        <div id="mmUp"></div>
+        <p>Each step is a little higher.</p>
+        <button class="btn green" id="mmUpBtn">▶ Climb</button>
+      </div>
+      <div class="stop" data-name="The Big Slide">
+        <h3>⬇️ The Big Slide</h3>
+        <div id="mmDown"></div>
+        <p>Down, down, down to the bottom.</p>
+        <button class="btn green" id="mmDownBtn">▶ Slide</button>
+      </div>
+      <div class="stop" data-name="Flat Meadow">
+        <h3>➡️ Flat Meadow</h3>
+        <div id="mmFlat"></div>
+        <p>The ground is level. The note stays the same, but you can still tap a rhythm on it.</p>
+        <button class="btn green" id="mmFlatBtn">▶ Walk the meadow</button>
+      </div>
+      <div class="stop" data-name="Hidden Trail">
+        <h3>🌫️ The Hidden Trail</h3>
+        <p>Fog! You cannot see this hill. Use your ears.</p>
+        <button class="btn green" onclick="playNotes(['C4','E4','G4','C5','G4','E4','C4'],{gap:.4})">▶ Hear the foggy hill</button>
+        <div class="choice" data-q="fog" data-label="Shape heard on the Hidden Trail" data-ans="Up, then down" data-ok="Yes! You heard it climb to the top and come back." data-no="Listen to the start and the end. Draw it in the air."><button>Only up</button><button>Down, then up</button><button>Up, then down</button></div>
+      </div>
+      <div class="stop" data-name="The Summit">
+        <h3>🚩 The Summit Stage</h3>
+        <p>What shape will <b>your</b> melody have? Choose one.</p>
+        <div class="pick" id="mmPlan"><button type="button">Mostly up</button><button type="button">Mostly down</button><button type="button">Mostly level</button><button type="button">Up and down hills</button></div>
+        <p class="sing" id="mmPlanSay"></p>
+      </div>
+    </div>
+  </div>
+  <div class="next"><button class="btn">Continue to Melody Maker →</button></div>
+</section>
+
+<section class="tab" data-title="Melody Maker">
+  <h2>🎼 Compose eight beats</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w04-l2-m2"><b class="name">MS. MELODY</b>Tap one box in each column to choose a note. Higher boxes make higher sounds. Play it, change it, and play it again until it sounds like you!</div></div>
+  <div class="grid g3x">
+    <div class="card"><div class="word">Step</div><div id="ideaStep"></div><p>Move to the very next note.</p><button class="btn" onclick="playNotes(['C4','D4','E4','F4'])">▶ Hear steps</button></div>
+    <div class="card"><div class="word">Skip</div><div id="ideaSkip"></div><p>Jump over a note.</p><button class="btn" onclick="playNotes(['C4','E4','G4','B4'])">▶ Hear skips</button></div>
+    <div class="card"><div class="word">Repeat</div><div id="ideaRep"></div><p>Stay on the same note.</p><button class="btn" onclick="playNotes(['E4','E4','E4','E4'])">▶ Hear repeats</button></div>
+  </div>
+  <div class="act"><span class="num">3</span><h3>My melody maker</h3>
+    <p>Use at least four notes. An empty column is a silent beat. Tap a box again to clear it.</p>
+    <div class="mgwrap"><div class="mgrid" id="mmGrid"></div></div>
+    <div style="text-align:center"><button class="btn green" id="mmPlay">▶ Play my melody</button> <button class="btn ghost" id="mmClear">↺ Start over</button></div>
+    <div class="fb" id="mmInfo" style="text-align:center"></div>
+    <p>Play it, then name the shape you <b>hear</b>.</p>
+    <div class="pick" id="mmShape"><button type="button">Mostly up</button><button type="button">Mostly down</button><button type="button">Mostly level</button><button type="button">Up and down hills</button></div>
+  </div>
+  <div class="act g"><span class="num">4</span><h3>Read the shape</h3>
+    <p>Look at these notes. Which way does the melody move?</p>
+    <div id="mmRead"></div>
+    <div class="choice" data-q="level" data-label="Shape of the written melody" data-ans="It stays the same" data-ok="Yes! Every note sits in the same spot, so the pitch stays the same." data-no="Look at the height of each note. Does it move?"><button>It goes up</button><button>It goes down</button><button>It stays the same</button></div>
+    <p>In the melody maker, how do you make a note sound higher?</p>
+    <div class="choice" data-q="higherbox" data-label="How to make a higher note" data-ans="Tap a box closer to the top" data-ok="Right! Higher boxes make higher pitches." data-no="Try the bottom row and then the top row. Listen."><button>Tap a box farther to the right</button><button>Tap a box closer to the top</button><button>Tap the same box twice</button></div>
+  </div>
+  <div class="next"><button class="btn">Continue to Perform It →</button></div>
+</section>
+
+<section class="tab" data-title="Perform It">
+  <h2>🎤 Your stage</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w04-l2-m3"><b class="name">MS. MELODY</b>Composers share their music. Stand up tall, press play, and sing along on "la". Your melody plays three times, so there is time to be brave.</div></div>
+  <div class="act"><span class="num">5</span><h3>Perform your melody</h3>
+    <div style="text-align:center"><button class="btn green" id="mmShow">🎤 Perform it (3 times)</button></div>
+    <p class="sing" id="mmSing">Make your melody first, then perform.</p>
+    <p>How did you perform it?</p>
+    <div class="pick" id="mmHow"><button type="button">I sang along</button><button type="button">I hummed along</button><button type="button">I played it on an instrument</button><button type="button">I clapped along</button></div>
+  </div>
+  <div class="act g"><span class="num">6</span><h3>Music words to use</h3>
+    <div class="grid g2">
+      <div class="card"><div class="word">melody</div><p>the tune</p></div>
+      <div class="card"><div class="word">pitch</div><p>how high or low a note is</p></div>
+      <div class="card"><div class="word">contour</div><p>the shape of the tune</p></div>
+      <div class="card"><div class="word">composer</div><p>a person who makes up new music</p></div>
+    </div>
+    <p>Who can make a melody?</p>
+    <div class="choice" data-q="who" data-label="Who can make a melody" data-ans="You can" data-ok="Yes! You just did it." data-no="Think about what you did in the Melody Maker."><button>Only famous composers</button><button>Only piano players</button><button>You can</button></div>
+    <p>Which one can you use to make a melody on a computer?</p>
+    <div class="choice" data-q="online" data-label="A tool for making melodies online" data-ans="Chrome Music Lab" data-ok="Right! Chrome Music Lab has a Melody Maker." data-no="It is the only one on this list that plays music."><button>A calculator</button><button>A clock</button><button>Chrome Music Lab</button><button>A ruler</button></div>
+    <p class="credit">Want more? You may try <a href="https://musiclab.chromeexperiments.com/Song-Maker/" target="_blank" rel="noopener">Chrome Music Lab Song Maker</a> with a grown-up. It is optional.</p>
+  </div>
+  <h3>Watch: ideas from melody makers</h3>
+  <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/xhhVuPe9xS8" title="Catchy melody tips" allowfullscreen></iframe></div>
+  <p class="credit"><a href="https://www.youtube.com/watch?v=xhhVuPe9xS8" target="_blank" rel="noopener">▶ Watch on YouTube</a> · Video hosted on YouTube. It belongs to its creator and is shared here for learning.</p>
+  <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/xR2e8B8bAE8" title="More melody tips" allowfullscreen></iframe></div>
+  <p class="credit"><a href="https://www.youtube.com/watch?v=xR2e8B8bAE8" target="_blank" rel="noopener">▶ Watch on YouTube</a> · Video hosted on YouTube. It belongs to its creator and is shared here for learning.</p>
+  <details class="ask"><summary>💬 Ask Ms. Melody</summary><div class="qs"><button data-a="Try starting on C and ending on C. Many tunes feel finished when they come home to the first note.">How can my tune sound finished?</button><button data-a="Play a small idea, then play it again. Repeating a little part helps people remember it.">How do I make it catchy?</button><button data-a="There is no wrong melody. Change one note, listen, and keep the one you like best.">What if I make a mistake?</button><button data-a="Yes. A silent beat gives the tune a breath, just like you breathe when you sing.">Can a melody have silence?</button></div><div class="ans"></div></details>
+  <div class="next"><button class="btn">Continue to My Notes →</button></div>
+</section>
+
+<section class="tab" data-title="My Notes">
+  <h2>📝 My composer notes</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w04-l2-m4"><b class="name">MS. MELODY</b>Every composer thinks about the music they made. Look back at your melody and your climb up the mountain. Then tell me all about it.</div></div>
+  <div class="act g"><span class="num">7</span>
+    <h3>Describe your melody in one sentence. Use a music word.</h3>
+    <textarea id="ans-word" data-save="word" data-label="My melody in one sentence with a music word" placeholder="My melody has a contour that ..."></textarea>
+    <h3>Sharing something you made takes courage. How did it feel to perform your own melody?</h3>
+    <textarea id="ans-courage" data-save="courage" data-label="How it felt to perform my melody" placeholder="When I performed, I felt ... because ..."></textarea>
+    <h3>What was your favorite stop on Melody Mountain? Why?</h3>
+    <textarea id="ans-stop" data-save="stop" data-label="My favorite mountain stop" placeholder="My favorite stop was ... because ..."></textarea>
+  </div>
+  <div class="act"><span class="num">8</span><h3>Before you turn in</h3>
+    <div class="checklist"><label><input type="checkbox"> I walked the mountain and chose a shape.</label><label><input type="checkbox"> My melody has at least four notes.</label><label><input type="checkbox"> I performed my melody.</label><label><input type="checkbox"> I used a music word in my sentence.</label></div>
+    <button class="btn green" id="pdfBtn">📄 Save my PDF</button>
+  </div>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w04-l2-m5"><b class="name">MS. MELODY</b>Bravo, composer! A brand new tune is in the world now, because you made it.</div></div>
+</section>
+</main>
+<footer>Music Intermediate I · Optima Academy Online · Academic Design and Curriculum · Sounds on this page are made by your browser. Videos belong to their creators.</footer>
+<script src="kit.js"></script><script src="fall.js"></script>
+<script>
+const mmRows=['C5','B4','A4','G4','F4','E4','D4','C4'];
+const mmKey=LID+':melody';
+let mmSong=JSON.parse(localStorage.getItem(mmKey)||'[null,null,null,null,null,null,null,null]');
+let mmPicks=JSON.parse(localStorage.getItem(LID+':picks')||'{}');
+const mmGrid=document.getElementById('mmGrid');
+function mmDraw(col){
+  mmGrid.innerHTML='';
+  mmRows.forEach(n=>{
+    const l=document.createElement('div');l.className='lab';l.textContent=n[0]+(n==='C5'?'↑':'');mmGrid.appendChild(l);
+    for(let c=0;c<8;c++){const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',n[0]+(n==='C5'?' high':'')+', beat '+(c+1));
+      b.className=(mmSong[c]===n?'set':'')+(col===c&&mmSong[c]===n?' now':'');
+      b.onclick=()=>{mmSong[c]=mmSong[c]===n?null:n;if(mmSong[c])tone(FR[n],.4);localStorage.setItem(mmKey,JSON.stringify(mmSong));mmDraw(-1);};
+      mmGrid.appendChild(b);}
+  });
+  mmGrid.appendChild(document.createElement('div'));
+  for(let c=0;c<8;c++){const d=document.createElement('div');d.className='num2';d.textContent=c+1;mmGrid.appendChild(d);}
+  const count=mmSong.filter(Boolean).length;
+  document.getElementById('mmInfo').textContent=count<4?count+' notes so far. Add at least 4.':count+' notes. Your melody is ready to play!';
+}
+mmDraw(-1);
+function mmRun(done){playNotes(mmSong,{gap:.5,step:i=>mmDraw(i),done});}
+document.getElementById('mmPlay').onclick=()=>{if(mmSong.some(Boolean))mmRun();};
+document.getElementById('mmClear').onclick=()=>{mmSong=[null,null,null,null,null,null,null,null];localStorage.setItem(mmKey,JSON.stringify(mmSong));mmDraw(-1);};
+let mmBusy=false;
+document.getElementById('mmShow').onclick=()=>{
+  const say=document.getElementById('mmSing');
+  if(mmSong.filter(Boolean).length<4){say.textContent='Go to Melody Maker and choose at least 4 notes first.';return;}
+  if(mmBusy)return;mmBusy=true;let turn=1;
+  const go=()=>{say.textContent='🎶 Sing "la"! Time '+turn+' of 3';
+    playNotes(mmSong,{gap:.7,dur:.65,step:i=>mmDraw(i),done:()=>{if(turn<3){turn++;go();}else{mmBusy=false;say.textContent='👏 Take a bow!';chime();}}});};
+  go();
+};
+['mmPlan','mmShape','mmHow'].forEach(id=>{const box=document.getElementById(id),btns=[...box.querySelectorAll('button')];
+  const show2=()=>btns.forEach(b=>b.classList.toggle('on',mmPicks[id]===b.textContent));
+  btns.forEach(b=>b.onclick=()=>{mmPicks[id]=b.textContent;localStorage.setItem(LID+':picks',JSON.stringify(mmPicks));show2();
+    if(id==='mmPlan')document.getElementById('mmPlanSay').textContent='Great plan! Try it in the Melody Maker.';});
+  show2();});
+[['mmUp',['C4','D4','E4','F4','G4']],['mmDown',['G4','F4','E4','D4','C4']],['mmFlat',['E4','E4','E4','E4','E4']]].forEach(([id,ns])=>{
+  const box=document.getElementById(id),draw=i=>{box.innerHTML=staffSVG(ns,{hl:i,sp:52});};draw(-1);
+  document.getElementById(id+'Btn').onclick=()=>playNotes(ns,{gap:.45,step:draw});
+});
+[['ideaStep',['C4','D4','E4','F4']],['ideaSkip',['C4','E4','G4','B4']],['ideaRep',['E4','E4','E4','E4']]].forEach(([id,ns])=>{document.getElementById(id).innerHTML=staffSVG(ns,{w:250,sp:40});});
+document.getElementById('mmRead').innerHTML=staffSVG(['G4','G4','G4','G4'],{sp:52,label:'Four notes on the treble clef staff'});
+window.pdfExtra=()=>'<h3>My melody (8 beats)</h3><p style="font-size:22px">'+mmSong.map(n=>n?n[0]+(n==='C5'?' (high)':''):'rest').join(' · ')+'</p><p>Shape I planned: '+(mmPicks.mmPlan||'(not chosen)')+'<br>Shape I heard: '+(mmPicks.mmShape||'(not chosen)')+'<br>How I performed: '+(mmPicks.mmHow||'(not chosen)')+'</p>';
+</script>
+<script type="application/json" id="obl-config">{"subject": "other", "lesson": "5013090-w04-l2-make-a-melody", "title": "Lesson 2 · Make a Melody", "grading": {"points": 10}, "pad": {"paper": "lined", "required": false}}</script>
+<!-- OBL:start -->
+<link rel="stylesheet" href="obl/obl.css">
+<script src="obl/obl.js"></script>
+<script src="obl/obl-pad.js"></script>
+<!-- OBL:end -->
+<script type="application/json" id="optima-standards">{"schema":"optima-standards-inpage/1","course":"5013090","tagged":"2026-12-31","frameworks":[{"id":"fl","state":"FL","label":"Florida Course Standards (B.E.S.T. / NGSSS via CPALMS)"},{"id":"tx","state":"TX","label":"TEKS"},{"id":"al","state":"AL","label":"Alabama Course of Study"},{"id":"ar","state":"AR","label":"Arkansas Academic Standards"},{"id":"mo","state":"MO","label":"Missouri Learning Standards"}],"item":[{"fw":"tx","code":"117.112(b)(4)(B)","role":"practice"},{"fw":"tx","code":"117.112(b)(6)(E)","role":"assess"},{"fw":"al","code":"2","role":"practice"},{"fw":"mo","code":"MU:Cr1A.3b","role":"practice"},{"fw":"mo","code":"MU:Cr2A.3b","role":"practice"}],"blocks":{"the-hidden-trail":{"hash":"3d225dbeb57e","tags":[{"fw":"tx","code":"117.112(b)(6)(B)","role":"assess"}]},"my-melody-maker":{"hash":"92bb6964d031","tags":[{"fw":"tx","code":"117.112(b)(4)(B)","role":"practice"},{"fw":"al","code":"2","role":"practice"},{"fw":"mo","code":"MU:Cr1A.3b","role":"practice"},{"fw":"mo","code":"MU:Cr2A.3b","role":"practice"}]},"describe-your-melody-in-one-sentence-use":{"hash":"dd200d89b465","tags":[{"fw":"tx","code":"117.112(b)(6)(E)","role":"assess"}]}}}</script>
+</body></html>

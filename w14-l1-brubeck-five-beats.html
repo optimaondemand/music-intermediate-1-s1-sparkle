@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 1 · Dave Brubeck and Five Beats in a Bar</title>
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="fall.css">
+<style>
+.five{display:flex;gap:6px;justify-content:center;margin:10px 0;flex-wrap:nowrap}
+.five span,.five button{flex:1 1 0;min-width:0;max-width:80px;height:60px;border:3px solid var(--line);border-radius:12px;background:#fff;display:grid;place-items:center;font:inherit;font-weight:800;font-size:22px;color:var(--navy);padding:0}
+.five span.fa,.five button.fa{border-color:var(--purple)}
+.five span.fb2,.five button.fb2{border-color:var(--green)}
+.five .now{background:var(--gold);border-color:var(--gold)}
+.five button{cursor:pointer}
+.sig{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.sig div{border:2px solid var(--line);border-radius:16px;background:#fff;padding:10px 20px;text-align:center;font-weight:700}
+.sig b{display:block;font:900 46px/1 Georgia,serif;color:var(--navy)}
+.quartet{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0}
+.quartet div{border:3px solid var(--purple);border-radius:16px;background:#fff;padding:10px;text-align:center}
+.quartet .ico{font-size:40px;display:block}
+.keys{display:flex;height:80px;border:3px solid var(--navy);border-radius:8px;overflow:hidden;margin:8px auto;max-width:300px}
+.keys i{flex:1;border-right:2px solid var(--navy);background:#fff;position:relative}
+.keys i.b::after{content:"";position:absolute;right:-9px;top:0;width:16px;height:48px;background:var(--navy);z-index:1}
+</style></head>
+<body data-lesson="mi1s1-w14-l1">
+<header class="top"><div><div class="brand">OPTIMA ACADEMY ONLINE · MUSIC INTERMEDIATE I</div><h1><a href="index.html" title="Back to the Fall map">Lesson 1 · Dave Brubeck and Five Beats in a Bar</a></h1><div class="meta">Week 14 · The Jazz Club · Lesson 1 of 2 · 10 points · about 20 minutes</div></div>
+<div class="tools"><button class="btn ghost" id="fs-btn">⛶ Full screen</button></div></header>
+<div class="progress"><div class="bar"><div class="fill"></div></div><nav class="path"></nav></div>
+<main>
+<div id="optima-read-aloud">
+<style>
+    #optima-read-aloud { background: linear-gradient(135deg, #E8F6FB 0%, #F4F9FC 100%); border: 1px solid #C5DCE5; border-left: 5px solid #2196D0; border-radius: 8px; padding: 14px 18px; margin: 0 0 20px 0; }
+    #optima-read-aloud .ora-kicker { font-size: 11px; color: #1B6A94; letter-spacing: 0.4px; margin-bottom: 10px; }
+    #optima-read-aloud .ora-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    #optima-read-aloud .ora-controls button { border-radius: 8px; padding: 8px 16px; font-size: 14px; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+    #ora-play { background: #0E1C42; color: #FFFFFF; border: 1.5px solid #0E1C42; }
+    #ora-play:hover:enabled { background: #1B2D5E; }
+    #ora-play:disabled { background: #D0D9E8; border-color: #D0D9E8; color: #6b7a99; cursor: default; }
+    #ora-stop { background: #FFFFFF; color: #0E1C42; border: 1.5px solid #D0D9E8; }
+    #ora-stop:hover:enabled { background: #F4F6FA; border-color: #55C8E8; }
+    #ora-stop:disabled { color: #999; border-color: #E4E9F2; cursor: default; }
+    #optima-read-aloud .ora-speed { font-size: 12px; color: #6b7a99; display: flex; align-items: center; gap: 6px; }
+    #ora-rate { font-family: inherit; font-size: 13px; color: #0E1C42; border: 1.5px solid #D0D9E8; border-radius: 6px; padding: 5px 8px; background: #FFFFFF; }
+    #ora-status { font-size: 12px; color: #666; }
+    .ora-highlight { background: #FDF3E3 !important; box-shadow: inset 4px 0 0 #C7922C; border-radius: 4px; transition: background 0.2s; }
+</style>
+    <div class="ora-kicker">&#128266; READ ALOUD &mdash; LISTEN TO THIS PAGE</div>
+    <div class="ora-controls">
+        <button id="ora-play" type="button" aria-label="Listen to this page">&#9654;&#65039; Listen</button>
+        <button id="ora-stop" type="button" aria-label="Stop reading" disabled>&#9632; Stop</button>
+        <label class="ora-speed">Speed
+            <select id="ora-rate" aria-label="Reading speed">
+                <option value="0.8">Slower</option>
+                <option value="1" selected>Normal</option>
+                <option value="1.25">Faster</option>
+            </select>
+        </label>
+        <span id="ora-status" role="status" aria-live="polite"></span>
+    </div>
+<script>
+(function () {
+    "use strict";
+    var playBtn  = document.getElementById("ora-play");
+    var stopBtn  = document.getElementById("ora-stop");
+    var rateSel  = document.getElementById("ora-rate");
+    var statusEl = document.getElementById("ora-status");
+
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+        playBtn.disabled = true;
+        rateSel.disabled = true;
+        statusEl.textContent = "Read-aloud is not supported in this browser.";
+        return;
+    }
+
+    var LABEL_PLAY   = "▶️ Listen";
+    var LABEL_PAUSE  = "⏸️ Pause";
+    var LABEL_RESUME = "▶️ Resume";
+    var BLOCK_SEL = "p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, dt, dd, figcaption, div";
+    var SKIP_SEL  = "#optima-read-aloud, [data-ra-skip], button, script, style, select, noscript, iframe";
+
+    var queue = [];        // [{ el, text }] — one entry per sentence
+    var idx = 0;
+    var playing = false, paused = false, stopping = false;
+    var currentBlock = null;
+    var currentUtterance = null;  // held to dodge a Chrome garbage-collection bug
+
+    var voices = [];
+    function loadVoices() { voices = window.speechSynthesis.getVoices(); }
+    loadVoices();
+    if ("onvoiceschanged" in window.speechSynthesis) {
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+    function pickVoice() {
+        if (!voices.length) loadVoices();
+        var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
+        return en.filter(function (v) { return /natural/i.test(v.name); })[0]
+            || en.filter(function (v) { return /google us english/i.test(v.name); })[0]
+            || en.filter(function (v) { return v.default; })[0]
+            || en[0] || null;
+    }
+
+    function isVisible(el) {
+        return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    }
+
+    // Walk text nodes, attach each to its nearest block ancestor, split into sentences.
+    function collectQueue() {
+        var root = document.querySelector("[data-readaloud-root]")
+                || document.querySelector(".canvas-frame")
+                || document.body;
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+        var items = [];   // [{ el, text }] — one entry per block, in reading order
+        var node;
+        while ((node = walker.nextNode())) {
+            if (!/\S/.test(node.textContent)) continue;
+            var el = node.parentElement;
+            if (!el || el.closest(SKIP_SEL)) continue;
+            if (!isVisible(el)) continue;
+            var block = el.closest(BLOCK_SEL) || root;
+            var last = items[items.length - 1];
+            if (last && last.el === block) last.text += " " + node.textContent;
+            else items.push({ el: block, text: node.textContent });
+        }
+        var q = [];
+        items.forEach(function (item) {
+            var clean = item.text.replace(/\s+/g, " ").trim();
+            if (!clean) return;
+            var sentences = clean.match(/[^.!?]+[.!?]+[”"')\]]*\s*|[^.!?]+$/g) || [clean];
+            sentences.forEach(function (s) {
+                s = s.trim();
+                if (s) q.push({ el: item.el, text: s });
+            });
+        });
+        return q;
+    }
+
+    function highlight(el) {
+        if (el === currentBlock) return;
+        clearHighlight();
+        currentBlock = el;
+        if (el && el !== document.body) {
+            el.classList.add("ora-highlight");
+            try { el.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+        }
+    }
+    function clearHighlight() {
+        if (currentBlock) currentBlock.classList.remove("ora-highlight");
+        currentBlock = null;
+    }
+
+    function speakNext() {
+        if (idx >= queue.length) { finish("Finished reading this page."); return; }
+        var item = queue[idx];
+        highlight(item.el);
+        var u = new SpeechSynthesisUtterance(item.text);
+        u.rate = parseFloat(rateSel.value) || 1;
+        var v = pickVoice();
+        if (v) u.voice = v;
+        u.onend = function () {
+            if (stopping) return;
+            idx++;
+            speakNext();
+        };
+        u.onerror = function (e) {
+            if (stopping || e.error === "canceled" || e.error === "interrupted") return;
+            idx++;
+            speakNext();
+        };
+        currentUtterance = u;
+        window.speechSynthesis.speak(u);
+        statusEl.textContent = "Reading… " + (idx + 1) + " / " + queue.length;
+    }
+
+    function finish(message) {
+        playing = false;
+        paused = false;
+        clearHighlight();
+        playBtn.textContent = LABEL_PLAY;
+        stopBtn.disabled = true;
+        statusEl.textContent = message || "";
+        currentUtterance = null;
+    }
+
+    playBtn.addEventListener("click", function () {
+        if (playing && !paused) {
+            window.speechSynthesis.pause();
+            paused = true;
+            playBtn.textContent = LABEL_RESUME;
+            statusEl.textContent = "Paused";
+            return;
+        }
+        if (playing && paused) {
+            window.speechSynthesis.resume();
+            paused = false;
+            playBtn.textContent = LABEL_PAUSE;
+            statusEl.textContent = "Reading… " + (idx + 1) + " / " + queue.length;
+            return;
+        }
+        queue = collectQueue();
+        if (!queue.length) { statusEl.textContent = "Nothing to read on this page."; return; }
+        idx = 0;
+        stopping = false;
+        playing = true;
+        paused = false;
+        window.speechSynthesis.cancel();
+        playBtn.textContent = LABEL_PAUSE;
+        stopBtn.disabled = false;
+        speakNext();
+    });
+
+    stopBtn.addEventListener("click", function () {
+        stopping = true;
+        window.speechSynthesis.cancel();
+        finish("");
+    });
+
+    // Changing speed mid-read restarts the current sentence at the new rate.
+    rateSel.addEventListener("change", function () {
+        if (!playing || paused) return;
+        stopping = true;
+        window.speechSynthesis.cancel();
+        setTimeout(function () { stopping = false; speakNext(); }, 60);
+    });
+
+    window.addEventListener("pagehide", function () { window.speechSynthesis.cancel(); });
+})();
+</script>
+</div>
+<!-- ═══ END OPTIMA READ-ALOUD PLAYER ═══ -->
+
+
+<section class="tab" data-title="Meet Brubeck">
+  <h2>🎹 A pianist who loved surprises</h2>
+  <div class="goals"><div class="gh">🎯 Today's goals</div><ul><li>I will be able to tell who Dave Brubeck was and what cool jazz is.</li><li>I will be able to count and tap five beats in a bar.</li><li>I will be able to explain what a time signature tells me.</li></ul></div>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w14-l1-m1"><b class="name">MS. MELODY</b>Most songs count to four and start over. One jazz group asked, “What if we count to <b>five</b>?” Let us find out how that feels.</div></div>
+  <p class="ainote">🤖 Ms. Melody is an AI tutor. Her picture and voice were made with AI, and her answers were written ahead of time for this lesson.</p>
+  <div class="act"><span class="num">1</span><h3>Your name</h3><input type="text" data-save="name" placeholder="Your first and last name"></div>
+  <p><b>Dave Brubeck</b> (1920 to 2012) was an American <b>pianist</b> and <b>composer</b>. A pianist plays the piano. A composer makes up new music.</p>
+  <p>He played a smooth, relaxed style of jazz that people call <b>cool jazz</b>. He led a group of four players, called a <b>quartet</b>.</p>
+  <div class="quartet">
+    <div><span class="ico" aria-hidden="true">🎹</span><b>Dave Brubeck</b><br>piano</div>
+    <div><span class="ico" aria-hidden="true">🎷</span><b>Paul Desmond</b><br>saxophone</div>
+    <div><span class="ico" aria-hidden="true">🎻</span><b>Eugene Wright</b><br>double bass</div>
+    <div><span class="ico" aria-hidden="true">🥁</span><b>Joe Morello</b><br>drums</div>
+  </div>
+  <p>One of the group's most famous pieces is <b>“Take Five”</b>. Paul Desmond wrote it, and the Dave Brubeck Quartet recorded it on the album <i>Time Out</i>. Their recording has no words, just music.</p>
+  <p><a href="https://youtube.com/playlist?list=PLMxkpnetcodMI06cGhDnJWIu86POfn-JJ" target="_blank" rel="noopener">▶ Open the Time Out album on YouTube</a> and listen for “Take Five” (optional). This recording belongs to its creators and is shared here by link for learning.</p>
+  <div class="act g"><span class="num">2</span><h3>Who was it?</h3>
+    <p>Which instrument did Dave Brubeck play?</p>
+    <div class="choice" data-q="brubinst" data-label="Brubeck's instrument" data-ans="Piano" data-ok="Yes! He was a pianist." data-no="Look for the word that means someone who plays one instrument."><button>Drums</button><button>Trumpet</button><button>Piano</button><button>Guitar</button></div>
+    <p>His smooth, relaxed kind of jazz is called...</p>
+    <div class="choice" data-q="cool" data-label="Brubeck's jazz style" data-ans="Cool jazz" data-ok="Right! Cool jazz is calm and smooth." data-no="Think of a word for calm and relaxed."><button>Cool jazz</button><button>March jazz</button><button>Hot rock</button></div>
+    <p>Who wrote “Take Five”?</p>
+    <div class="choice" data-q="desmond" data-label="Who wrote Take Five" data-ans="Paul Desmond" data-ok="Yes! Paul Desmond, the saxophone player, wrote it." data-no="Read the paragraph about “Take Five” again."><button>Louis Armstrong</button><button>Paul Desmond</button><button>Beethoven</button></div>
+  </div>
+  <div class="next"><button class="btn">Continue to Jazz Club Stage →</button></div>
+</section>
+
+<section class="tab" data-title="Jazz Club Stage">
+  <h2>🎷 Step onto the stage</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w14-l1-m2"><b class="name">MS. MELODY</b>You are standing in the middle of the stage! Turn to each player and count along: <b>1, 2, 3, 1, 2</b>. That is five.</div></div>
+  <div class="act"><span class="num">3</span><h3>Visit all four players</h3>
+    <div class="room3d" data-room="club" data-theme="club" data-title="The Jazz Club Stage" data-obl-immersive="first-person 3D room: turn to the piano, saxophone, bass and drums, and count and tap five beats with each player">
+      <div class="wall" data-name="Piano">
+        <h3>🎹 The piano</h3>
+        <div class="keys" aria-hidden="true"><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i></div>
+        <p>The piano plays chords. Listen for a chord on <b>1</b> and a new chord on the <b>second group</b>.</p>
+        <div class="five" id="cPiano"><span class="fa">1</span><span class="fa">2</span><span class="fa">3</span><span class="fb2">1</span><span class="fb2">2</span></div>
+        <button class="btn green" id="pianoBtn">▶ Play and count</button>
+      </div>
+      <div class="wall" data-name="Saxophone">
+        <h3>🎷 The saxophone</h3>
+        <p>The saxophone plays the tune. In cool jazz it often sounds soft and smooth.</p>
+        <button class="btn green" id="saxBtn">▶ Hear a smooth tune</button>
+        <p>Sway as you listen. Does it sound sharp and pointy, or smooth?</p>
+        <textarea id="ans-sax" data-save="sax" data-label="How the saxophone tune sounded" placeholder="It sounded ..."></textarea>
+      </div>
+      <div class="wall" data-name="Bass">
+        <h3>🎻 The bass</h3>
+        <p>The bass player plucks the strings and keeps the group together.</p>
+        <div class="five" id="cBass"><span class="fa">1</span><span class="fa">2</span><span class="fa">3</span><span class="fb2">1</span><span class="fb2">2</span></div>
+        <button class="btn green" id="bassBtn">▶ Pluck and count</button>
+      </div>
+      <div class="wall" data-name="Drums">
+        <h3>🥁 The drums</h3>
+        <p>Watch the boxes. Listen for the <b>big drum</b>.</p>
+        <div class="five" id="cDrum"><span class="fa">1</span><span class="fa">2</span><span class="fa">3</span><span class="fb2">4</span><span class="fb2">5</span></div>
+        <button class="btn green" id="drumBtn">▶ Play the drums</button>
+        <p>On which beats did you hear the big drum?</p>
+        <div class="choice" data-q="bigdrum" data-label="Big drum beats" data-ans="1 and 4" data-ok="Yes! Beats 1 and 4 get the boom. That is a group of 3, then a group of 2." data-no="Play it again and watch which boxes light up on the boom."><button>1 and 3</button><button>1 and 4</button><button>2 and 5</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="next"><button class="btn">Continue to Count in Five →</button></div>
+</section>
+
+<section class="tab" data-title="Count in Five">
+  <h2>🖐️ Count in five</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w14-l1-m3"><b class="name">MS. MELODY</b>The <b>time signature</b> is a pair of numbers at the start of music. The top number tells how many beats are in each measure. Now you make the pattern!</div></div>
+  <div class="sig">
+    <div><b>4<br>4</b>count 1, 2, 3, 4</div>
+    <div><b>5<br>4</b>count 1, 2, 3, 4, 5</div>
+  </div>
+  <p>In both of these, the bottom 4 means a <b>quarter note</b> gets one beat. Many players feel 5/4 as <b>1-2-3, 1-2</b>.</p>
+  <div id="sigPic"></div>
+  <div class="act"><span class="num">4</span><h3>Make your five-beat groove</h3>
+    <p>Tap a box to change it: 🥁 big drum, 👏 clap, or 🤫 quiet. Then play it and clap along.</p>
+    <div class="five" id="myFive"></div>
+    <button class="btn green" id="myPlay">▶ Play my groove 3 times</button>
+    <h3>Tap the beat</h3>
+    <p>Tap the circle 8 times or more. Keep the taps even and count to five.</p>
+    <button class="tapbtn" data-out="tapOut" data-key="five">TAP</button><div class="fb" id="tapOut"></div>
+  </div>
+  <div class="act g"><span class="num">5</span><h3>Check your counting</h3>
+    <p>What does a time signature tell you?</p>
+    <div class="choice" data-q="timesig" data-label="What a time signature tells" data-ans="How many beats are in each measure" data-ok="Right! It tells how the beats are grouped." data-no="Look at Ms. Melody's message above."><button>How loud to play</button><button>The name of the song</button><button>How many beats are in each measure</button></div>
+    <p>Which group of notes fills one 5/4 measure?</p>
+    <div class="choice" data-q="fill5" data-label="Notes that fill 5/4" data-ans="Dotted half (3) + half (2)" data-ok="Yes! 3 + 2 = 5 beats." data-no="Add the beats in each one. You need exactly five."><button>Half (2) + half (2)</button><button>Dotted half (3) + half (2)</button><button>Whole (4) + half (2)</button><button>Half (2) + quarter (1)</button></div>
+  </div>
+  <div class="next"><button class="btn">Continue to My Notes →</button></div>
+</section>
+
+<section class="tab" data-title="My Notes">
+  <h2>📝 My five-beat notes</h2>
+  <div class="act g"><span class="num">6</span>
+    <h3>What made the group's counting in “Take Five” special?</h3>
+    <textarea id="ans-special" data-save="special" data-label="What made the counting special" placeholder="The counting was special because ..."></textarea>
+    <h3>What part of counting to five felt easy or tricky?</h3>
+    <textarea id="ans-tricky" data-save="tricky" data-label="Easy or tricky about five" placeholder="It felt ... when I ..."></textarea>
+  </div>
+  <details class="ask"><summary>💬 Ask Ms. Melody</summary><div class="qs"><button data-a="Dave Brubeck's quartet traveled to many countries and shared jazz with people there.">Did the quartet travel?</button><button data-a="Yes. In 1954, Dave Brubeck's picture was on the cover of Time magazine.">Was Brubeck in the news?</button><button data-a="Say “1, 2, 3, 1, 2” while you tap your knee. Tap a little harder each time you say 1.">How can I practice counting five?</button></div><div class="ans"></div></details>
+  <div class="act"><span class="num">7</span><h3>Before you turn in</h3><div class="checklist"><label><input type="checkbox"> I visited all four players.</label><label><input type="checkbox"> I made my own five-beat groove.</label><label><input type="checkbox"> I wrote my answers.</label></div><button class="btn green" id="pdfBtn">📄 Save my PDF</button></div>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w14-l1-m4"><b class="name">MS. MELODY</b>You counted in five like a real cool jazz player. Surprises are fun when you keep a steady beat!</div></div>
+</section>
+</main>
+<footer>Music Intermediate I · Optima Academy Online · Academic Design and Curriculum · Sounds on this page are made by your browser. Videos belong to their creators.</footer>
+<script src="kit.js"></script>
+<script src="fall.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const GAP = 500;
+  function light(id, i) { [...$(id).children].forEach((c, j) => c.classList.toggle('now', j === i)); }
+  function five(id, sound, bars) {
+    const n = 5 * (bars || 2);
+    for (let i = 0; i < n; i++) setTimeout(() => { light(id, i % 5); sound(i % 5, Math.floor(i / 5)); }, i * GAP);
+    setTimeout(() => light(id, -1), n * GAP);
+  }
+  $('pianoBtn').onclick = () => five('cPiano', b => { if (b === 0) playChord(['C4', 'E4', 'G4'], 1.3); else if (b === 3) playChord(['D4', 'F4', 'A4'], .9); else click(false); });
+  $('bassBtn').onclick = () => five('cBass', b => pluck([NOTE.C3, NOTE.G2, NOTE.A2, NOTE.D3, NOTE.G2][b], .6));
+  $('drumBtn').onclick = () => five('cDrum', b => { if (b === 0 || b === 3) drum(); else click(false); });
+  function saxSynth() { [['E4', 0], ['G4', 450], ['A4', 750], ['B4', 1200], ['A4', 2000], ['G4', 2500], ['E4', 3000]].forEach(([n, t]) => setTimeout(() => bow(FR[n], .55, .14), t)); }
+  $('saxBtn').onclick = () => {
+    if (!(window.VOICED||[]).includes('saxophone-smooth')) { saxSynth(); return; }
+    const a = clip('saxophone-smooth', 7);
+    let fell = false;
+    a.addEventListener('error', () => { if (!fell) { fell = true; saxSynth(); } });
+  };
+  $('sigPic').innerHTML = rSVG(['q', 'q', 'q', 'q', 'q'], { count: true, bars: 5, target: 5, label: 'One measure with five quarter notes, counted 1 to 5' });
+  const ICON = ['🥁', '👏', '🤫'], WORD = ['big drum', 'clap', 'quiet'];
+  const key = LID + ':groove';
+  let groove = JSON.parse(localStorage.getItem(key) || '[0,1,1,0,1]');
+  function paintGroove() {
+    $('myFive').innerHTML = '';
+    groove.forEach((v, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = i < 3 ? 'fa' : 'fb2'; b.textContent = ICON[v];
+      b.setAttribute('aria-label', 'Beat ' + (i + 1) + ': ' + WORD[v]);
+      b.onclick = () => { groove[i] = (groove[i] + 1) % 3; localStorage.setItem(key, JSON.stringify(groove)); paintGroove(); };
+      $('myFive').appendChild(b);
+    });
+  }
+  paintGroove();
+  $('myPlay').onclick = () => five('myFive', b => { if (groove[b] === 0) drum(); else if (groove[b] === 1) click(true); }, 3);
+  window.pdfExtra = () => '<h3>My five-beat groove</h3><p>' + groove.map((v, i) => (i + 1) + ': ' + WORD[v]).join(', ') + '</p>' + (TAPS.five ? '<h3>My steady beat</h3><p>' + TAPS.five + '</p>' : '');
+})();
+</script>
+<script type="application/json" id="obl-config">{"subject": "other", "lesson": "5013090-w14-l1-brubeck-five-beats", "title": "Lesson 1 · Dave Brubeck and Five Beats in a Bar", "grading": {"points": 10}, "pad": {"paper": "lined", "required": false}}</script>
+<!-- OBL:start -->
+<link rel="stylesheet" href="obl/obl.css">
+<script src="obl/obl.js"></script>
+<script src="obl/obl-pad.js"></script>
+<!-- OBL:end -->
+<script type="application/json" id="optima-standards">{"schema":"optima-standards-inpage/1","course":"5013090","tagged":"2026-12-31","frameworks":[{"id":"fl","state":"FL","label":"Florida Course Standards (B.E.S.T. / NGSSS via CPALMS)"},{"id":"tx","state":"TX","label":"TEKS"},{"id":"al","state":"AL","label":"Alabama Course of Study"},{"id":"ar","state":"AR","label":"Arkansas Academic Standards"},{"id":"mo","state":"MO","label":"Missouri Learning Standards"}],"item":[{"fw":"fl","code":"MU.3.H.1.2","role":"assess"},{"fw":"tx","code":"117.112(b)(5)(B)","role":"assess"},{"fw":"tx","code":"117.112(b)(4)(A)","role":"practice"},{"fw":"ar","code":"PR.5","role":"assess"},{"fw":"mo","code":"MU:Cr1A.3b","role":"practice"}],"blocks":{"your-name":{"hash":"03fab1c21cf4","tags":[{"fw":"fl","code":"MU.3.H.1.2","role":"teach"},{"fw":"tx","code":"117.112(b)(5)(B)","role":"teach"}]},"who-was-it":{"hash":"f8666af95eac","tags":[{"fw":"fl","code":"MU.3.H.1.2","role":"assess"},{"fw":"tx","code":"117.112(b)(5)(B)","role":"assess"}]},"the-bass":{"hash":"715650227f87","tags":[{"fw":"tx","code":"117.112(b)(6)(B)","role":"assess"}]},"count-in-five":{"hash":"ebde88d2d267","tags":[{"fw":"ar","code":"PR.5","role":"teach"}]},"make-your-five-beat-groove":{"hash":"8d50291651ee","tags":[{"fw":"tx","code":"117.112(b)(4)(A)","role":"practice"},{"fw":"mo","code":"MU:Cr1A.3b","role":"practice"}]},"check-your-counting":{"hash":"ce6623d69e2d","tags":[{"fw":"ar","code":"PR.5","role":"assess"}]}}}</script>
+</body></html>

@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 1 · Harmony: Notes That Sound Together</title>
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="fall.css">
+<style>
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.two svg{width:100%;height:auto}
+@media (max-width:640px){.two{grid-template-columns:1fr}}
+.hkeys{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.hkeys button{width:58px;height:96px;border:3px solid var(--purple);background:#fff;border-radius:8px 8px 12px 12px;font-family:inherit;font-weight:800;font-size:22px;color:var(--navy);cursor:pointer}
+.hkeys button.on{background:var(--purple-l);border-color:var(--green);box-shadow:0 0 0 3px var(--green-l)}
+.blockp{font-size:18px}
+</style></head>
+<body data-lesson="mi1s1-w05-l1">
+<header class="top"><div><div class="brand">OPTIMA ACADEMY ONLINE · MUSIC INTERMEDIATE I</div><h1><a href="index.html" title="Back to the Fall map">Lesson 1 · Harmony: Notes That Sound Together</a></h1><div class="meta">Week 5 · The Music Makers' Workshop · Lesson 1 of 2 · 10 points · about 20 minutes</div></div>
+<div class="tools"><button class="btn ghost" id="fs-btn">⛶ Full screen</button></div></header>
+<div class="progress"><div class="bar"><div class="fill"></div></div><nav class="path"></nav></div>
+<main>
+<div id="optima-read-aloud">
+<style>
+    #optima-read-aloud { background: linear-gradient(135deg, #E8F6FB 0%, #F4F9FC 100%); border: 1px solid #C5DCE5; border-left: 5px solid #2196D0; border-radius: 8px; padding: 14px 18px; margin: 0 0 20px 0; }
+    #optima-read-aloud .ora-kicker { font-size: 11px; color: #1B6A94; letter-spacing: 0.4px; margin-bottom: 10px; }
+    #optima-read-aloud .ora-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    #optima-read-aloud .ora-controls button { border-radius: 8px; padding: 8px 16px; font-size: 14px; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+    #ora-play { background: #0E1C42; color: #FFFFFF; border: 1.5px solid #0E1C42; }
+    #ora-play:hover:enabled { background: #1B2D5E; }
+    #ora-play:disabled { background: #D0D9E8; border-color: #D0D9E8; color: #6b7a99; cursor: default; }
+    #ora-stop { background: #FFFFFF; color: #0E1C42; border: 1.5px solid #D0D9E8; }
+    #ora-stop:hover:enabled { background: #F4F6FA; border-color: #55C8E8; }
+    #ora-stop:disabled { color: #999; border-color: #E4E9F2; cursor: default; }
+    #optima-read-aloud .ora-speed { font-size: 12px; color: #6b7a99; display: flex; align-items: center; gap: 6px; }
+    #ora-rate { font-family: inherit; font-size: 13px; color: #0E1C42; border: 1.5px solid #D0D9E8; border-radius: 6px; padding: 5px 8px; background: #FFFFFF; }
+    #ora-status { font-size: 12px; color: #666; }
+    .ora-highlight { background: #FDF3E3 !important; box-shadow: inset 4px 0 0 #C7922C; border-radius: 4px; transition: background 0.2s; }
+</style>
+    <div class="ora-kicker">&#128266; READ ALOUD &mdash; LISTEN TO THIS PAGE</div>
+    <div class="ora-controls">
+        <button id="ora-play" type="button" aria-label="Listen to this page">&#9654;&#65039; Listen</button>
+        <button id="ora-stop" type="button" aria-label="Stop reading" disabled>&#9632; Stop</button>
+        <label class="ora-speed">Speed
+            <select id="ora-rate" aria-label="Reading speed">
+                <option value="0.8">Slower</option>
+                <option value="1" selected>Normal</option>
+                <option value="1.25">Faster</option>
+            </select>
+        </label>
+        <span id="ora-status" role="status" aria-live="polite"></span>
+    </div>
+<script>
+(function () {
+    "use strict";
+    var playBtn  = document.getElementById("ora-play");
+    var stopBtn  = document.getElementById("ora-stop");
+    var rateSel  = document.getElementById("ora-rate");
+    var statusEl = document.getElementById("ora-status");
+
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+        playBtn.disabled = true;
+        rateSel.disabled = true;
+        statusEl.textContent = "Read-aloud is not supported in this browser.";
+        return;
+    }
+
+    var LABEL_PLAY   = "▶️ Listen";
+    var LABEL_PAUSE  = "⏸️ Pause";
+    var LABEL_RESUME = "▶️ Resume";
+    var BLOCK_SEL = "p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, dt, dd, figcaption, div";
+    var SKIP_SEL  = "#optima-read-aloud, [data-ra-skip], button, script, style, select, noscript, iframe";
+
+    var queue = [];        // [{ el, text }] — one entry per sentence
+    var idx = 0;
+    var playing = false, paused = false, stopping = false;
+    var currentBlock = null;
+    var currentUtterance = null;  // held to dodge a Chrome garbage-collection bug
+
+    var voices = [];
+    function loadVoices() { voices = window.speechSynthesis.getVoices(); }
+    loadVoices();
+    if ("onvoiceschanged" in window.speechSynthesis) {
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+    function pickVoice() {
+        if (!voices.length) loadVoices();
+        var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
+        return en.filter(function (v) { return /natural/i.test(v.name); })[0]
+            || en.filter(function (v) { return /google us english/i.test(v.name); })[0]
+            || en.filter(function (v) { return v.default; })[0]
+            || en[0] || null;
+    }
+
+    function isVisible(el) {
+        return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    }
+
+    // Walk text nodes, attach each to its nearest block ancestor, split into sentences.
+    function collectQueue() {
+        var root = document.querySelector("[data-readaloud-root]")
+                || document.querySelector(".canvas-frame")
+                || document.body;
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+        var items = [];   // [{ el, text }] — one entry per block, in reading order
+        var node;
+        while ((node = walker.nextNode())) {
+            if (!/\S/.test(node.textContent)) continue;
+            var el = node.parentElement;
+            if (!el || el.closest(SKIP_SEL)) continue;
+            if (!isVisible(el)) continue;
+            var block = el.closest(BLOCK_SEL) || root;
+            var last = items[items.length - 1];
+            if (last && last.el === block) last.text += " " + node.textContent;
+            else items.push({ el: block, text: node.textContent });
+        }
+        var q = [];
+        items.forEach(function (item) {
+            var clean = item.text.replace(/\s+/g, " ").trim();
+            if (!clean) return;
+            var sentences = clean.match(/[^.!?]+[.!?]+[”"')\]]*\s*|[^.!?]+$/g) || [clean];
+            sentences.forEach(function (s) {
+                s = s.trim();
+                if (s) q.push({ el: item.el, text: s });
+            });
+        });
+        return q;
+    }
+
+    function highlight(el) {
+        if (el === currentBlock) return;
+        clearHighlight();
+        currentBlock = el;
+        if (el && el !== document.body) {
+            el.classList.add("ora-highlight");
+            try { el.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+        }
+    }
+    function clearHighlight() {
+        if (currentBlock) currentBlock.classList.remove("ora-highlight");
+        currentBlock = null;
+    }
+
+    function speakNext() {
+        if (idx >= queue.length) { finish("Finished reading this page."); return; }
+        var item = queue[idx];
+        highlight(item.el);
+        var u = new SpeechSynthesisUtterance(item.text);
+        u.rate = parseFloat(rateSel.value) || 1;
+        var v = pickVoice();
+        if (v) u.voice = v;
+        u.onend = function () {
+            if (stopping) return;
+            idx++;
+            speakNext();
+        };
+        u.onerror = function (e) {
+            if (stopping || e.error === "canceled" || e.error === "interrupted") return;
+            idx++;
+            speakNext();
+        };
+        currentUtterance = u;
+        window.speechSynthesis.speak(u);
+        statusEl.textContent = "Reading… " + (idx + 1) + " / " + queue.length;
+    }
+
+    function finish(message) {
+        playing = false;
+        paused = false;
+        clearHighlight();
+        playBtn.textContent = LABEL_PLAY;
+        stopBtn.disabled = true;
+        statusEl.textContent = message || "";
+        currentUtterance = null;
+    }
+
+    playBtn.addEventListener("click", function () {
+        if (playing && !paused) {
+            window.speechSynthesis.pause();
+            paused = true;
+            playBtn.textContent = LABEL_RESUME;
+            statusEl.textContent = "Paused";
+            return;
+        }
+        if (playing && paused) {
+            window.speechSynthesis.resume();
+            paused = false;
+            playBtn.textContent = LABEL_PAUSE;
+            statusEl.textContent = "Reading… " + (idx + 1) + " / " + queue.length;
+            return;
+        }
+        queue = collectQueue();
+        if (!queue.length) { statusEl.textContent = "Nothing to read on this page."; return; }
+        idx = 0;
+        stopping = false;
+        playing = true;
+        paused = false;
+        window.speechSynthesis.cancel();
+        playBtn.textContent = LABEL_PAUSE;
+        stopBtn.disabled = false;
+        speakNext();
+    });
+
+    stopBtn.addEventListener("click", function () {
+        stopping = true;
+        window.speechSynthesis.cancel();
+        finish("");
+    });
+
+    // Changing speed mid-read restarts the current sentence at the new rate.
+    rateSel.addEventListener("change", function () {
+        if (!playing || paused) return;
+        stopping = true;
+        window.speechSynthesis.cancel();
+        setTimeout(function () { stopping = false; speakNext(); }, 60);
+    });
+
+    window.addEventListener("pagehide", function () { window.speechSynthesis.cancel(); });
+})();
+</script>
+</div>
+<!-- ═══ END OPTIMA READ-ALOUD PLAYER ═══ -->
+
+
+<section class="tab" data-title="One or Many">
+  <h2>🌈 One note, or notes together?</h2>
+  <div class="goals"><div class="gh">🎯 Today's goals</div><ul><li>I will be able to explain what harmony is.</li><li>I will be able to tell a melody from a chord by listening.</li><li>I will be able to hear when notes blend smoothly and when they clash.</li></ul></div>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w05-l1-m1"><b class="name">MS. MELODY</b>Think of a choir. Many voices sing at once, and the sound feels full and rich. Today we stack notes and listen to what happens.</div></div>
+  <p class="ainote">🤖 Ms. Melody is an AI tutor. Her picture and voice were made with AI, and her answers were written ahead of time for this lesson.</p>
+  <div class="act"><span class="num">1</span><h3>Your name</h3><input type="text" data-save="name" placeholder="Your first and last name"></div>
+
+  <p><b>Harmony</b> is two or more notes played or sung <b>at the same time</b> that sound smooth together. The word comes from a Greek word that means "agreement."</p>
+  <div class="two">
+    <div class="card"><svg viewBox="0 0 220 120" aria-label="Notes in a line, one after another"><g fill="#6b4e9e"><circle cx="30" cy="80" r="13"/><circle cx="80" cy="56" r="13"/><circle cx="130" cy="68" r="13"/><circle cx="180" cy="40" r="13"/></g><path d="M20 108 H196" stroke="#2e8b57" stroke-width="4" marker-end="url(#ha)"/><defs><marker id="ha" markerWidth="8" markerHeight="8" refX="4" refY="3" orient="auto"><path d="M0 0 L7 3 L0 6z" fill="#2e8b57"/></marker></defs></svg><div class="word">Melody</div><p>One note at a time, moving across.</p><button class="btn" onclick="playNotes(['C4','E4','D4','G4'])">▶ One at a time</button></div>
+    <div class="card"><svg viewBox="0 0 220 120" aria-label="Notes stacked on top of each other"><g fill="#2e8b57"><circle cx="110" cy="92" r="13"/><circle cx="110" cy="62" r="13"/><circle cx="110" cy="32" r="13"/></g><rect x="86" y="10" width="48" height="104" rx="22" fill="none" stroke="#6b4e9e" stroke-width="3"/></svg><div class="word">Harmony</div><p>Notes stacked up at the same moment.</p><button class="btn green" onclick="playChord(['C4','E4','G4'],1.6)">▶ All together</button></div>
+  </div>
+  <div class="act g"><span class="num">2</span><h3>Your turn</h3>
+    <p>Can one note by itself make harmony?</p>
+    <div class="choice" data-q="solo" data-label="Can one note make harmony" data-ans="No, harmony needs two or more notes" data-ok="Right! Harmony is made from notes that sound together." data-no="Look at the two pictures. How many dots are stacked in the harmony picture?"><button>Yes, one long note is harmony</button><button>No, harmony needs two or more notes</button><button>Yes, if the note is very loud</button></div>
+  </div>
+  <h3>Watch: what is harmony?</h3>
+  <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/TNPvE8MNqe0" title="What is harmony?" allowfullscreen></iframe></div>
+  <p class="credit"><a href="https://www.youtube.com/watch?v=TNPvE8MNqe0" target="_blank" rel="noopener">▶ Watch on YouTube</a> · Video hosted on YouTube. It belongs to its creator and is shared here for learning.</p>
+  <div class="next"><button class="btn">Continue to Harmony House →</button></div>
+</section>
+
+<section class="tab" data-title="Harmony House">
+  <h2>🏠 The Harmony House</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w05-l1-m2"><b class="name">MS. MELODY</b>Turn around the room and visit every wall. Start with a tune all by itself. Then watch it grow!</div></div>
+  <div class="act"><span class="num">3</span><h3>Step inside: The Harmony House</h3>
+    <div class="room3d" data-room="house" data-theme="hall" data-title="The Harmony House" data-obl-immersive="first-person 3D room: turn to four walls to hear a melody alone, add a note, build a chord, and compare smooth and clashing sounds">
+      <div class="wall" data-name="Tune Alone">
+        <h3>🎵 A tune all alone</h3>
+        <p class="blockp">Just one note at a time. Hear it, then hum it.</p>
+        <div id="hhStaff1"></div>
+        <button class="btn green" id="hhAlone">▶ Play the tune alone</button>
+      </div>
+      <div class="wall" data-name="Add a Friend">
+        <h3>👯 Add a friend</h3>
+        <p class="blockp">Now each note gets a friend underneath. Listen to A and B.</p>
+        <button class="btn" id="hhA">▶ Sound A</button> <button class="btn" id="hhB">▶ Sound B</button>
+        <p>Which sound has two notes at once?</p>
+    <div class="choice" data-q="friend" data-label="Which sound had added notes" data-ans="Sound B" data-ok="Yes! In B, every note had a friend." data-no="Play both again. Which one sounds fuller?"><button>Sound A</button><button>Sound B</button><button>They are the same</button></div>
+      </div>
+      <div class="wall" data-name="Chord Room">
+        <h3>🏗️ Build a chord</h3>
+        <p class="blockp">A <b>chord</b> is a stack of notes played together. Tap keys to pick them, then play your stack.</p>
+        <div class="hkeys" id="hhKeys"><button type="button">C</button><button type="button">E</button><button type="button">G</button></div>
+        <div style="text-align:center"><button class="btn green" id="hhStack">▶ Play my stack</button></div>
+        <div class="fb" id="hhSay" style="text-align:center"></div>
+      </div>
+      <div class="wall" data-name="Smooth or Clash">
+        <h3>🌊 Smooth or clash?</h3>
+        <p class="blockp">Smooth blends are called <b>consonance</b>. Crunchy clashes are called <b>dissonance</b>. Composers use both.</p>
+        <button class="btn green" id="hhCon">▶ Consonance</button> <button class="btn" id="hhDis">▶ Dissonance</button>
+        <p class="blockp">Mystery test: which pair sounds <b>smooth</b>?</p>
+        <button class="btn" onclick="playChord(['E4','F4'],1.4)">▶ Pair 1</button> <button class="btn" onclick="playChord(['E4','G4'],1.4)">▶ Pair 2</button>
+        <div class="choice" data-q="smooth" data-label="The smooth pair" data-ans="Pair 2" data-ok="Yes! Pair 2 blends. Pair 1 clashes." data-no="Listen for the buzzy, crunchy sound. The other pair is the smooth one."><button>Pair 1</button><button>Pair 2</button><button>They sound the same</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="next"><button class="btn">Continue to Blend Check →</button></div>
+</section>
+
+<section class="tab" data-title="Blend Check">
+  <h2>🔍 Blend check</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w05-l1-m3"><b class="name">MS. MELODY</b>You have heard tunes alone and notes stacked. Now think like a harmony maker. What would you do?</div></div>
+  <div class="act"><span class="num">4</span><h3>You be the musician</h3>
+    <p>A friend plays one note at a time. You want to add harmony. What do you do?</p>
+    <div class="choice" data-q="add" data-label="How to add harmony" data-ans="Play a note that blends at the same time" data-ok="Yes! Notes that sound together and blend make harmony." data-no="Harmony happens at the same moment."><button>Wait until your friend finishes, then play</button><button>Play a note that blends at the same time</button><button>Clap faster than your friend</button></div>
+  </div>
+  <div class="act g"><span class="num">5</span><h3>Picture it</h3>
+    <div class="two">
+      <div class="card"><div class="word">Picture 1</div><div id="hhPic1"></div><p>Three notes, one after another</p></div>
+      <div class="card"><div class="word">Picture 2</div><svg viewBox="0 0 220 120" style="width:100%;max-width:220px" aria-label="Three notes stacked at the same moment"><g stroke="#14284b" stroke-width="2"><path d="M20 30H200M20 50H200M20 70H200M20 90H200M20 110H200"/></g><g fill="#6b4e9e"><ellipse cx="110" cy="100" rx="12" ry="9"/><ellipse cx="110" cy="80" rx="12" ry="9"/><ellipse cx="110" cy="60" rx="12" ry="9"/></g></svg><p>Three notes, all at once</p></div>
+    </div>
+    <p>Which picture shows a chord?</p>
+    <div class="choice" data-q="chordpic" data-label="Which picture shows a chord" data-ans="Picture 2" data-ok="Yes! Notes stacked at the same time make a chord." data-no="Which picture has notes sounding together?"><button>Picture 1</button><button>Picture 2</button><button>Neither picture</button></div>
+  </div>
+  <h3>Many players, many notes</h3>
+  <figure class="museum"><img data-zoom="2.6" src="img/degas-orchestra.jpg" alt="A painting of musicians in black suits playing a bassoon, a flute and string instruments, with dancers on a stage above" style="max-height:520px;max-width:100%"><figcaption>The Orchestra at the Opera, painted by Edgar Degas around 1870. Look for the long bassoon, the flute and the violin bows. <span class="cr">Public domain, <a href="https://commons.wikimedia.org/wiki/File:Edgar_Degas_-_The_Orchestra_at_the_Opera_-_Google_Art_Project.jpg" target="_blank" rel="noopener">Wikimedia Commons</a></span></figcaption></figure>
+  <div class="act"><span class="num">6</span><h3>Look closely</h3>
+    <p>Imagine all of these players making sound at once. If their different notes blend smoothly, what would you hear?</p>
+    <div class="choice" data-q="degas" data-label="What blended notes from many players make" data-ans="Harmony" data-ok="Yes! Different notes blending at the same time make harmony." data-no="Think about what you heard when notes were stacked."><button>Silence</button><button>Harmony</button><button>Only one note</button></div>
+  </div>
+  <h3>Watch: melody or harmony?</h3>
+  <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/xugt0hF6CNs" title="Melody and harmony" allowfullscreen></iframe></div>
+  <p class="credit"><a href="https://www.youtube.com/watch?v=xugt0hF6CNs" target="_blank" rel="noopener">▶ Watch on YouTube</a> · Video hosted on YouTube. It belongs to its creator and is shared here for learning.</p>
+  <details class="ask"><summary>💬 Ask Ms. Melody</summary><div class="qs"><button data-a="A choir often has high voices and low voices singing different notes at the same time. That is why a choir sounds so full.">Why does a choir sound big?</button><button data-a="Yes, two people can. Each one holds a different note while the other listens and blends.">Can two voices make harmony?</button><button data-a="Composers often use a clash to make you feel surprised or tense. Then the notes move to a smooth sound and you feel relaxed.">Why use a clash at all?</button><button data-a="Melody moves across, like a line. Harmony stacks up, like a tower.">How can I remember the difference?</button></div><div class="ans"></div></details>
+  <div class="next"><button class="btn">Continue to My Notes →</button></div>
+</section>
+
+<section class="tab" data-title="My Notes">
+  <h2>📝 My harmony notes</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w05-l1-m4"><b class="name">MS. MELODY</b>Think about everything you heard in the Harmony House. Smooth sounds, clashing sounds, big stacks of notes! Tell me what your ears noticed.</div></div>
+  <div class="act g"><span class="num">7</span>
+    <h3>What happens when notes are played together?</h3>
+    <textarea id="ans-together" data-save="together" data-label="What happens when notes are played together" placeholder="When notes are played together ..."></textarea>
+    <h3>How did the Harmony House sounds feel? Which was your favorite?</h3>
+    <textarea id="ans-house" data-save="house" data-label="How the Harmony House sounds felt" placeholder="My favorite sound was ... It felt ..."></textarea>
+    <h3>In a choir, each singer does a part so the whole group sounds better. Tell about a time you worked with others to make something better.</h3>
+    <textarea id="ans-service" data-save="service" data-label="A time I helped a group" placeholder="One time I helped by ..."></textarea>
+  </div>
+  <div class="act"><span class="num">8</span><h3>Before you turn in</h3>
+    <div class="checklist"><label><input type="checkbox"> I visited the walls of the Harmony House.</label><label><input type="checkbox"> I built a stack of notes.</label><label><input type="checkbox"> I compared smooth and clashing sounds.</label><label><input type="checkbox"> I wrote my answers.</label></div>
+    <button class="btn green" id="pdfBtn">📄 Save my PDF</button>
+  </div>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w05-l1-m5"><b class="name">MS. MELODY</b>You stacked sounds and listened closely. Every voice in harmony matters, and so does yours.</div></div>
+</section>
+</main>
+<footer>Music Intermediate I · Optima Academy Online · Academic Design and Curriculum · Sounds on this page are made by your browser. Videos belong to their creators.</footer>
+<script src="kit.js"></script><script src="fall.js"></script>
+<script>
+const hhTune=['E4','F4','G4','E4'];
+const hhFriend=['C4','D4','E4','C4'];
+const hhBox=document.getElementById('hhStaff1');
+function hhDraw(i){hhBox.innerHTML=staffSVG(hhTune,{hl:i,sp:52});}
+hhDraw(-1);
+document.getElementById('hhAlone').onclick=()=>playNotes(hhTune,{step:hhDraw});
+document.getElementById('hhA').onclick=()=>hhTune.forEach((n,i)=>setTimeout(()=>tone(FR[n],.55),i*600));
+document.getElementById('hhB').onclick=()=>hhTune.forEach((n,i)=>setTimeout(()=>{tone(FR[n],.55);tone(FR[hhFriend[i]],.55,.18);},i*600));
+const hhKeyBtns=[...document.querySelectorAll('#hhKeys button')];
+const hhKeyNote={C:'C4',E:'E4',G:'G4'};
+hhKeyBtns.forEach(b=>b.onclick=()=>{b.classList.toggle('on');tone(FR[hhKeyNote[b.textContent]],.5);});
+document.getElementById('hhStack').onclick=()=>{
+  const on=hhKeyBtns.filter(b=>b.classList.contains('on')).map(b=>hhKeyNote[b.textContent]);
+  const say=document.getElementById('hhSay');
+  if(!on.length){say.textContent='Tap a key first.';return;}
+  playChord(on,1.8);
+  localStorage.setItem(LID+':stack',on.map(n=>n[0]).join(' + '));
+  say.textContent=on.length===1?'Only one note. Add another to stack it.':on.length+' notes sounding together!';
+};
+document.getElementById('hhCon').onclick=()=>playChord(['C4','E4','G4'],1.6);
+document.getElementById('hhDis').onclick=()=>{tone(FR.C4,1.6,.2);tone(277.18,1.6,.2);};
+document.getElementById('hhPic1').innerHTML=staffSVG(['C4','E4','G4'],{w:220,sp:42,label:'Three notes one after another on a staff'});
+window.pdfExtra=()=>'<h3>My stack of notes</h3><p>'+(localStorage.getItem(LID+':stack')||'(not built yet)')+'</p>';
+</script>
+<script type="application/json" id="obl-config">{"subject": "other", "lesson": "5013090-w05-l1-notes-that-sound-together", "title": "Lesson 1 · Harmony: Notes That Sound Together", "grading": {"points": 10}, "pad": {"paper": "lined", "required": false}}</script>
+<!-- OBL:start -->
+<link rel="stylesheet" href="obl/obl.css">
+<script src="obl/obl.js"></script>
+<script src="obl/obl-pad.js"></script>
+<!-- OBL:end -->
+<script type="application/json" id="optima-standards">{"schema":"optima-standards-inpage/1","course":"5013090","tagged":"2026-12-31","frameworks":[{"id":"fl","state":"FL","label":"Florida Course Standards (B.E.S.T. / NGSSS via CPALMS)"},{"id":"tx","state":"TX","label":"TEKS"},{"id":"al","state":"AL","label":"Alabama Course of Study"},{"id":"ar","state":"AR","label":"Arkansas Academic Standards"},{"id":"mo","state":"MO","label":"Missouri Learning Standards"}],"item":[{"fw":"fl","code":"MU.3.O.1.1","role":"teach"}],"blocks":{"your-name":{"hash":"539a235bbf45","tags":[{"fw":"fl","code":"MU.3.O.1.1","role":"teach"}]}}}</script>
+</body></html>

@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 1 · Pop Music: Verse, Chorus and Hook</title>
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="fall.css">
+<style>
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:12px 0}
+.parts .card{text-align:center}
+.parts .ic{font-size:40px}
+.form{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}
+.form span{padding:12px 16px;border-radius:12px;font-weight:800;font-size:19px;color:var(--navy);background:var(--purple-l);border:3px solid var(--purple)}
+.form span.ch{background:var(--green-l);border-color:var(--green)}
+.beats{display:flex;gap:8px;justify-content:center;margin:10px 0}
+.beats i{width:58px;height:64px;border-radius:14px;border:3px solid var(--line);background:#fff;display:grid;place-items:center;font-style:normal;font-size:22px;font-weight:800;color:var(--navy)}
+.beats i.big2{border-color:var(--green);background:var(--green-l)}
+.beats i.now{box-shadow:0 0 0 5px var(--purple)}
+.hookbox{font-size:34px;text-align:center;letter-spacing:6px;margin:6px 0}
+</style></head>
+<body data-lesson="mi1s1-w17-l1">
+<header class="top"><div><div class="brand">OPTIMA ACADEMY ONLINE · MUSIC INTERMEDIATE I</div><h1><a href="index.html" title="Back to the Fall map">Lesson 1 · Pop Music: Verse, Chorus and Hook</a></h1><div class="meta">Week 17 · The Winter Concert · Lesson 1 of 2 · 10 points · about 20 minutes</div></div>
+<div class="tools"><button class="btn ghost" id="fs-btn">⛶ Full screen</button></div></header>
+<div class="progress"><div class="bar"><div class="fill"></div></div><nav class="path"></nav></div>
+<main>
+<div id="optima-read-aloud">
+<style>
+    #optima-read-aloud { background: linear-gradient(135deg, #E8F6FB 0%, #F4F9FC 100%); border: 1px solid #C5DCE5; border-left: 5px solid #2196D0; border-radius: 8px; padding: 14px 18px; margin: 0 0 20px 0; }
+    #optima-read-aloud .ora-kicker { font-size: 11px; color: #1B6A94; letter-spacing: 0.4px; margin-bottom: 10px; }
+    #optima-read-aloud .ora-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    #optima-read-aloud .ora-controls button { border-radius: 8px; padding: 8px 16px; font-size: 14px; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+    #ora-play { background: #0E1C42; color: #FFFFFF; border: 1.5px solid #0E1C42; }
+    #ora-play:hover:enabled { background: #1B2D5E; }
+    #ora-play:disabled { background: #D0D9E8; border-color: #D0D9E8; color: #6b7a99; cursor: default; }
+    #ora-stop { background: #FFFFFF; color: #0E1C42; border: 1.5px solid #D0D9E8; }
+    #ora-stop:hover:enabled { background: #F4F6FA; border-color: #55C8E8; }
+    #ora-stop:disabled { color: #999; border-color: #E4E9F2; cursor: default; }
+    #optima-read-aloud .ora-speed { font-size: 12px; color: #6b7a99; display: flex; align-items: center; gap: 6px; }
+    #ora-rate { font-family: inherit; font-size: 13px; color: #0E1C42; border: 1.5px solid #D0D9E8; border-radius: 6px; padding: 5px 8px; background: #FFFFFF; }
+    #ora-status { font-size: 12px; color: #666; }
+    .ora-highlight { background: #FDF3E3 !important; box-shadow: inset 4px 0 0 #C7922C; border-radius: 4px; transition: background 0.2s; }
+</style>
+    <div class="ora-kicker">&#128266; READ ALOUD &mdash; LISTEN TO THIS PAGE</div>
+    <div class="ora-controls">
+        <button id="ora-play" type="button" aria-label="Listen to this page">&#9654;&#65039; Listen</button>
+        <button id="ora-stop" type="button" aria-label="Stop reading" disabled>&#9632; Stop</button>
+        <label class="ora-speed">Speed
+            <select id="ora-rate" aria-label="Reading speed">
+                <option value="0.8">Slower</option>
+                <option value="1" selected>Normal</option>
+                <option value="1.25">Faster</option>
+            </select>
+        </label>
+        <span id="ora-status" role="status" aria-live="polite"></span>
+    </div>
+<script>
+(function () {
+    "use strict";
+    var playBtn  = document.getElementById("ora-play");
+    var stopBtn  = document.getElementById("ora-stop");
+    var rateSel  = document.getElementById("ora-rate");
+    var statusEl = document.getElementById("ora-status");
+
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+        playBtn.disabled = true;
+        rateSel.disabled = true;
+        statusEl.textContent = "Read-aloud is not supported in this browser.";
+        return;
+    }
+
+    var LABEL_PLAY   = "▶️ Listen";
+    var LABEL_PAUSE  = "⏸️ Pause";
+    var LABEL_RESUME = "▶️ Resume";
+    var BLOCK_SEL = "p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, dt, dd, figcaption, div";
+    var SKIP_SEL  = "#optima-read-aloud, [data-ra-skip], button, script, style, select, noscript, iframe";
+
+    var queue = [];        // [{ el, text }] — one entry per sentence
+    var idx = 0;
+    var playing = false, paused = false, stopping = false;
+    var currentBlock = null;
+    var currentUtterance = null;  // held to dodge a Chrome garbage-collection bug
+
+    var voices = [];
+    function loadVoices() { voices = window.speechSynthesis.getVoices(); }
+    loadVoices();
+    if ("onvoiceschanged" in window.speechSynthesis) {
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+    function pickVoice() {
+        if (!voices.length) loadVoices();
+        var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
+        return en.filter(function (v) { return /natural/i.test(v.name); })[0]
+            || en.filter(function (v) { return /google us english/i.test(v.name); })[0]
+            || en.filter(function (v) { return v.default; })[0]
+            || en[0] || null;
+    }
+
+    function isVisible(el) {
+        return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    }
+
+    // Walk text nodes, attach each to its nearest block ancestor, split into sentences.
+    function collectQueue() {
+        var root = document.querySelector("[data-readaloud-root]")
+                || document.querySelector(".canvas-frame")
+                || document.body;
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+        var items = [];   // [{ el, text }] — one entry per block, in reading order
+        var node;
+        while ((node = walker.nextNode())) {
+            if (!/\S/.test(node.textContent)) continue;
+            var el = node.parentElement;
+            if (!el || el.closest(SKIP_SEL)) continue;
+            if (!isVisible(el)) continue;
+            var block = el.closest(BLOCK_SEL) || root;
+            var last = items[items.length - 1];
+            if (last && last.el === block) last.text += " " + node.textContent;
+            else items.push({ el: block, text: node.textContent });
+        }
+        var q = [];
+        items.forEach(function (item) {
+            var clean = item.text.replace(/\s+/g, " ").trim();
+            if (!clean) return;
+            var sentences = clean.match(/[^.!?]+[.!?]+[”"')\]]*\s*|[^.!?]+$/g) || [clean];
+            sentences.forEach(function (s) {
+                s = s.trim();
+                if (s) q.push({ el: item.el, text: s });
+            });
+        });
+        return q;
+    }
+
+    function highlight(el) {
+        if (el === currentBlock) return;
+        clearHighlight();
+        currentBlock = el;
+        if (el && el !== document.body) {
+            el.classList.add("ora-highlight");
+            try { el.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+        }
+    }
+    function clearHighlight() {
+        if (currentBlock) currentBlock.classList.remove("ora-highlight");
+        currentBlock = null;
+    }
+
+    function speakNext() {
+        if (idx >= queue.length) { finish("Finished reading this page."); return; }
+        var item = queue[idx];
+        highlight(item.el);
+        var u = new SpeechSynthesisUtterance(item.text);
+        u.rate = parseFloat(rateSel.value) || 1;
+        var v = pickVoice();
+        if (v) u.voice = v;
+        u.onend = function () {
+            if (stopping) return;
+            idx++;
+            speakNext();
+        };
+        u.onerror = function (e) {
+            if (stopping || e.error === "canceled" || e.error === "interrupted") return;
+            idx++;
+            speakNext();
+        };
+        currentUtterance = u;
+        window.speechSynthesis.speak(u);
+        statusEl.textContent = "Reading… " + (idx + 1) + " / " + queue.length;
+    }
+
+    function finish(message) {
+        playing = false;
+        paused = false;
+        clearHighlight();
+        playBtn.textContent = LABEL_PLAY;
+        stopBtn.disabled = true;
+        statusEl.textContent = message || "";
+        currentUtterance = null;
+    }
+
+    playBtn.addEventListener("click", function () {
+        if (playing && !paused) {
+            window.speechSynthesis.pause();
+            paused = true;
+            playBtn.textContent = LABEL_RESUME;
+            statusEl.textContent = "Paused";
+            return;
+        }
+        if (playing && paused) {
+            window.speechSynthesis.resume();
+            paused = false;
+            playBtn.textContent = LABEL_PAUSE;
+            statusEl.textContent = "Reading… " + (idx + 1) + " / " + queue.length;
+            return;
+        }
+        queue = collectQueue();
+        if (!queue.length) { statusEl.textContent = "Nothing to read on this page."; return; }
+        idx = 0;
+        stopping = false;
+        playing = true;
+        paused = false;
+        window.speechSynthesis.cancel();
+        playBtn.textContent = LABEL_PAUSE;
+        stopBtn.disabled = false;
+        speakNext();
+    });
+
+    stopBtn.addEventListener("click", function () {
+        stopping = true;
+        window.speechSynthesis.cancel();
+        finish("");
+    });
+
+    // Changing speed mid-read restarts the current sentence at the new rate.
+    rateSel.addEventListener("change", function () {
+        if (!playing || paused) return;
+        stopping = true;
+        window.speechSynthesis.cancel();
+        setTimeout(function () { stopping = false; speakNext(); }, 60);
+    });
+
+    window.addEventListener("pagehide", function () { window.speechSynthesis.cancel(); });
+})();
+</script>
+</div>
+<!-- ═══ END OPTIMA READ-ALOUD PLAYER ═══ -->
+
+
+<section class="tab" data-title="What Is Pop?">
+  <h2>🎤 What makes a pop song catchy?</h2>
+  <div class="goals"><div class="gh">🎯 Today's goals</div><ul><li>I will be able to explain what pop music is.</li><li>I will be able to name the hook, the verse, the chorus and the backbeat.</li><li>I will be able to tell how pop is different from classical and jazz.</li></ul></div>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w17-l1-m1"><b class="name">MS. MELODY</b>Is a song stuck in your head right now? Songs do that on purpose! Today we open one up and see the parts inside.</div></div>
+  <p class="ainote">🤖 Ms. Melody is an AI tutor. Her picture and voice were made with AI, and her answers were written ahead of time for this lesson.</p>
+  <div class="act"><span class="num">1</span><h3>Your name</h3><input type="text" data-save="name" placeholder="Your first and last name"></div>
+  <p><b>Pop music</b> is short for "popular music." It is music that lots of people listen to and sing along with. A type of music, like pop, is called a <b>genre</b>.</p>
+  <p>Singers such as Taylor Swift, Justin Bieber and Ed Sheeran are known for pop songs.</p>
+  <h3>Listen: some pop songs</h3>
+  <p>This is a long mix of pop songs made for classrooms. Listen for a minute or two. What makes you want to move?</p>
+  <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/CLLpSmaof4E" title="Clean pop music for classrooms" allowfullscreen></iframe></div>
+  <p class="credit"><a href="https://www.youtube.com/watch?v=CLLpSmaof4E" target="_blank" rel="noopener">▶ Watch on YouTube</a> · Video hosted on YouTube. It belongs to its creator and is shared here for learning.</p>
+  <div class="act g"><span class="num">2</span><h3>Two quick checks</h3>
+    <p>What does "pop" stand for in pop music?</p>
+    <div class="choice" data-q="pop" data-label="What pop stands for" data-ans="Popular" data-ok="Yes! Pop is short for popular." data-no="Think of the word for something lots of people like."><button>Practice</button><button>Popular</button><button>Powerful</button><button>Perfect</button></div>
+    <p>Pop, classical and jazz are three different...</p>
+    <div class="choice" data-q="genres" data-label="Pop, classical and jazz are different" data-ans="Genres" data-ok="Yes! They are three types of music." data-no="Which word means a type of music?"><button>Tempos</button><button>Dynamics</button><button>Genres</button></div>
+  </div>
+  <div class="next"><button class="btn">Continue to Inside a Song →</button></div>
+</section>
+
+<section class="tab" data-title="Inside a Song">
+  <h2>🧩 Inside a pop song</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w17-l1-m2"><b class="name">MS. MELODY</b>A pop song is like a sandwich with layers. Each part has its own job. The order of the parts is called the <b>form</b>.</div></div>
+  <div class="parts">
+    <div class="card"><div class="ic">🪝</div><div class="word">Hook</div><p>The short, catchy part you cannot stop humming. It pulls you in.</p></div>
+    <div class="card"><div class="ic">📖</div><div class="word">Verse</div><p>The part that tells the story. The words usually change each time.</p></div>
+    <div class="card"><div class="ic">🔁</div><div class="word">Chorus</div><p>The part that comes back again and again. It usually holds the hook.</p></div>
+    <div class="card"><div class="ic">🥁</div><div class="word">Backbeat</div><p>The strong clap or drum hit on beats <b>2</b> and <b>4</b> that makes you want to move.</p></div>
+  </div>
+  <p>Many pop songs go like this:</p>
+  <div class="form"><span>Verse</span><span class="ch">Chorus</span><span>Verse</span><span class="ch">Chorus</span></div>
+  <div class="act"><span class="num">3</span><h3>Count and clap</h3>
+    <p>Press play. Count <b>1, 2, 3, 4</b>. Clap only on the green beats.</p>
+    <div class="beats" id="cb"><i>1</i><i class="big2">2</i><i>3</i><i class="big2">4</i></div>
+    <div style="text-align:center"><button class="btn green" id="cbPlay">▶ Play 4 measures</button></div>
+  </div>
+  <div class="next"><button class="btn">Continue to The Recording Studio →</button></div>
+</section>
+
+<section class="tab" data-title="The Recording Studio">
+  <h2>🎙️ The Recording Studio</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w17-l1-m3"><b class="name">MS. MELODY</b>You are the producer now! Turn around the studio and work at all four stations. The tunes here are ones I made up.</div></div>
+  <div class="act"><span class="num">4</span><h3>Work in the studio</h3>
+  <p>Use <b>Turn left</b> and <b>Turn right</b>. Visit every wall.</p>
+  <div class="room3d" data-room="studio" data-theme="studio" data-title="The Recording Studio" data-obl-immersive="first-person 3D room: work in a recording studio at a drum booth, a tune wall, a form wall and a compare wall">
+    <div class="wall" data-name="Drum Booth">
+      <h3>🥁 Drum booth</h3>
+      <p>A low drum plays on 1 and 3. Then add the claps. Hear the difference.</p>
+      <button class="btn" id="dNo">▶ Drum only</button> <button class="btn green" id="dYes">▶ Drum and claps</button>
+      <p>The strong clapping beat that makes you want to dance is the...</p>
+      <div class="choice" data-q="backbeat" data-label="The clapping beat" data-ans="Backbeat" data-ok="Yes! The backbeat makes you move." data-no="It is the strong hit on counts 2 and 4."><button>Chorus</button><button>Hook</button><button>Backbeat</button><button>Verse</button></div>
+    </div>
+    <div class="wall" data-name="Tune Wall">
+      <h3>🎵 Tune wall</h3>
+      <p>Play the tiny tune. Play it a second time. Can you hum it now?</p>
+      <div class="hookbox">♪ ♫ ♪</div>
+      <div style="text-align:center"><button class="btn green" id="hkPlay">▶ Play the tiny tune</button></div>
+      <p>The short, catchy part you keep humming is the...</p>
+      <div class="choice" data-q="hook" data-label="The catchy part" data-ans="Hook" data-ok="Yes! That tiny catchy bit is a hook." data-no="It catches you, like something on a fishing line."><button>Verse</button><button>Rest</button><button>Staff</button><button>Hook</button></div>
+    </div>
+    <div class="wall" data-name="Form Wall">
+      <h3>📋 Form wall</h3>
+      <p>Put a song in order: a story part, then the part that comes back. Do that two times.</p>
+      <div class="seq" id="formSeq" data-ans="Verse,Chorus,Verse,Chorus" data-ok="Yes! Verse, chorus, verse, chorus." data-no="Not quite. The story part comes first, then they take turns."><div class="bank"><button class="btn">Chorus</button><button class="btn">Verse</button><button class="btn">Chorus</button><button class="btn">Verse</button></div><div class="out"></div><div class="fb"></div><button class="btn ghost reset">↺ Start over</button></div>
+      <p>Which part comes back again and again?</p>
+      <div class="choice" data-q="chorus" data-label="The part that comes back" data-ans="Chorus" data-ok="Yes! The chorus keeps coming back." data-no="It is not the part that tells a new bit of the story each time."><button>Verse</button><button>Chorus</button><button>Backbeat</button></div>
+    </div>
+    <div class="wall" data-name="Compare Wall">
+      <h3>🎧 Compare wall</h3>
+      <p><b>Pop</b> keeps claps and a catchy tiny tune. <b>Classical</b> is often played by an orchestra and usually has no clapping beat. <b>Jazz</b> players make up notes on the spot.</p>
+      <button class="btn" id="sA">▶ Sample A</button> <button class="btn" id="sB">▶ Sample B</button> <button class="btn" id="sC">▶ Sample C</button>
+      <p>Which sample sounds like pop?</p>
+      <div class="choice" data-q="sample" data-label="The sample that sounds like pop" data-ans="Sample B" data-ok="Yes! Sample B had claps and a tune that repeats." data-no="Listen for claps and a tiny tune that comes back."><button>Sample A</button><button>Sample B</button><button>Sample C</button></div>
+    </div>
+  </div></div>
+  <div class="act g"><span class="num">5</span><h3>Producer's report</h3>
+    <p>Which studio station helped you most? What did you hear there?</p>
+    <textarea id="ans-report" data-save="report" data-label="My producer's report" placeholder="The station that helped me most was ... I heard ..."></textarea>
+  </div>
+  <details class="ask"><summary>💬 Ask Ms. Melody</summary>
+    <div class="qs"><button data-a="Yes! K-Pop comes from South Korea. It is famous for big group dances.">Is there pop in other countries?</button><button data-a="Many artists mix pop with country, rock or hip-hop to make a new sound.">Can pop mix with other music?</button><button data-a="Some songs add a short new part near the end called a bridge. It gives your ears a change.">Do songs have other parts?</button></div>
+    <div class="ans"></div></details>
+  <div class="next"><button class="btn">Continue to My Notes →</button></div>
+</section>
+
+<section class="tab" data-title="My Notes">
+  <h2>📝 My pop notes</h2>
+  <div class="act g"><span class="num">6</span>
+    <h3>What makes a pop song catchy?</h3>
+    <textarea id="ans-catchy" data-save="catchy" data-label="What makes a pop song catchy" placeholder="A pop song is catchy because ..."></textarea>
+    <h3>Write the title of one song you like. Then write one music word that fits it. Write the title only, never the words of the song.</h3>
+    <input type="text" data-save="song" data-label="A song title and one music word" placeholder="Title and one music word">
+  </div>
+  <div class="act"><span class="num">7</span><h3>Before you turn in</h3>
+    <div class="checklist"><label><input type="checkbox"> I clapped the backbeat.</label><label><input type="checkbox"> I visited all four studio walls.</label><label><input type="checkbox"> I wrote my answers.</label></div>
+    <button class="btn green" id="pdfBtn">📄 Save my PDF</button>
+  </div>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w17-l1-m4"><b class="name">MS. MELODY</b>You took a song apart like a real producer. Now your ears know where to look for the hook!</div></div>
+</section>
+</main>
+<footer>Music Intermediate I · Optima Academy Online · Academic Design and Curriculum · Sounds on this page are made by your browser. Videos belong to their creators.</footer>
+<script src="kit.js"></script><script src="fall.js"></script>
+<script>
+const SP=500; /* one beat in ms */
+function later(t,f){setTimeout(f,t);}
+function clap(){hitOr('hand-clap',1,1,()=>click(true));}
+function groove(bars,claps,light){
+  for(let b=0;b<bars*4;b++)later(b*SP,()=>{
+    const n=b%4;
+    if(n===0||n===2)drum();else if(claps)clap();
+    if(light)QA('#cb i').forEach((e,i)=>e.classList.toggle('now',i===n));
+  });
+  if(light)later(bars*4*SP,()=>QA('#cb i').forEach(e=>e.classList.remove('now')));
+}
+Q('#cbPlay').onclick=()=>groove(4,true,true);
+Q('#dNo').onclick=()=>groove(2,false);
+Q('#dYes').onclick=()=>groove(2,true);
+const TINY=['G4','G4','A4','G4','E4','G4'];
+const tiny=t=>TINY.forEach((n,i)=>later(t+i*250,()=>tone(FR[n],.25,.25)));
+Q('#hkPlay').onclick=()=>{tiny(0);tiny(2000);};
+/* A: smooth string-like chords, no claps. B: claps and a repeating tune. C: swinging made-up notes. */
+Q('#sA').onclick=()=>[['C4','E4','G4'],['F4','A4','C5'],['G4','B4','D5'],['C4','E4','C5']].forEach((c,i)=>later(i*900,()=>c.forEach(n=>bow(FR[n],1,.07))));
+Q('#sB').onclick=()=>{groove(2,true);tiny(0);tiny(2000);};
+Q('#sC').onclick=()=>{let t=0;for(let i=0;i<14;i++){const n=['C4','D4','E4','G4','A4','C5'][Math.floor(Math.random()*6)];later(t,()=>tone(FR[n],.25,.25));t+=i%2?170:330;}};
+</script>
+<script type="application/json" id="obl-config">{"subject": "other", "lesson": "5013090-w17-l1-pop-music", "title": "Lesson 1 · Pop Music: Verse, Chorus and Hook", "grading": {"points": 10}, "pad": {"paper": "lined", "required": false}}</script>
+<!-- OBL:start -->
+<link rel="stylesheet" href="obl/obl.css">
+<script src="obl/obl.js"></script>
+<script src="obl/obl-pad.js"></script>
+<!-- OBL:end -->
+<script type="application/json" id="optima-standards">{"schema":"optima-standards-inpage/1","course":"5013090","tagged":"2026-12-31","frameworks":[{"id":"fl","state":"FL","label":"Florida Course Standards (B.E.S.T. / NGSSS via CPALMS)"},{"id":"tx","state":"TX","label":"TEKS"},{"id":"al","state":"AL","label":"Alabama Course of Study"},{"id":"ar","state":"AR","label":"Arkansas Academic Standards"},{"id":"mo","state":"MO","label":"Missouri Learning Standards"}],"item":[{"fw":"fl","code":"MU.3.O.1.2","role":"assess"},{"fw":"fl","code":"MU.3.O.1.1","role":"assess"},{"fw":"tx","code":"117.112(b)(5)(B)","role":"assess"}],"blocks":{"your-name":{"hash":"b21a3f50a2f5","tags":[{"fw":"tx","code":"117.112(b)(5)(B)","role":"teach"},{"fw":"fl","code":"MU.3.F.2.1","role":"teach"}]},"two-quick-checks":{"hash":"3672fa02a5d5","tags":[{"fw":"tx","code":"117.112(b)(5)(B)","role":"assess"},{"fw":"fl","code":"MU.3.O.1.2","role":"teach"}]},"form-wall":{"hash":"039bb9c2342e","tags":[{"fw":"fl","code":"MU.3.O.1.2","role":"assess"}]},"compare-wall":{"hash":"255bdffe810d","tags":[{"fw":"tx","code":"117.112(b)(5)(B)","role":"assess"}]},"write-the-title-of-one-song-you-like-the":{"hash":"67ba2e8f9ea5","tags":[{"fw":"fl","code":"MU.3.O.1.1","role":"assess"}]}}}</script>
+</body></html>

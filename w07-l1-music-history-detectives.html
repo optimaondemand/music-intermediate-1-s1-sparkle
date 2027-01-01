@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 1 · Music History Detectives</title>
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="fall.css">
+<style>
+.pick button{border:3px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:17px;cursor:pointer;margin:4px;color:var(--navy)}
+.pick button.on{border-color:var(--purple);background:var(--purple-l);font-weight:800}
+.timeline{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:12px 0}
+.timeline div{flex:1 1 150px;border:3px solid var(--purple);background:var(--purple-l);border-radius:14px;padding:10px;text-align:center;font-weight:800;color:var(--navy)}
+.timeline div span{display:block;font-size:30px}
+.record{width:150px;height:150px;border-radius:50%;margin:8px auto;background:repeating-radial-gradient(circle,#222 0 4px,#3a3a3a 4px 6px);position:relative;box-shadow:0 4px 10px rgba(0,0,0,.3)}
+.record::after{content:"";position:absolute;inset:50px;border-radius:50%;background:radial-gradient(circle,#fff 0 5px,var(--purple) 6px)}
+.record::before{content:"";position:absolute;left:50%;top:8px;width:6px;height:28px;margin-left:-3px;background:var(--gold);border-radius:3px;z-index:1}
+.record.spin{animation:rspin 1.8s linear infinite}
+@keyframes rspin{to{transform:rotate(360deg)}}
+.phones{font-size:70px;text-align:center;line-height:1.1}
+.rules{counter-reset:r;list-style:none;padding:0}
+.rules li{counter-increment:r;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 12px 10px 52px;margin:8px 0;position:relative}
+.rules li::before{content:counter(r);position:absolute;left:12px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;background:var(--green);color:#fff;font-weight:800;display:grid;place-items:center}
+@media (prefers-reduced-motion:reduce){.record.spin{animation:none}}
+</style></head>
+<body data-lesson="mi1s1-w07-l1">
+<header class="top"><div><div class="brand">OPTIMA ACADEMY ONLINE · MUSIC INTERMEDIATE I</div><h1><a href="index.html" title="Back to the Fall map">Lesson 1 · Music History Detectives</a></h1><div class="meta">Week 7 · The Listening Tower · Lesson 1 of 2 · 10 points · about 20 minutes</div></div>
+<div class="tools"><button class="btn ghost" id="fs-btn">⛶ Full screen</button></div></header>
+<div class="progress"><div class="bar"><div class="fill"></div></div><nav class="path"></nav></div>
+<main>
+<div id="optima-read-aloud">
+<style>
+    #optima-read-aloud { background: linear-gradient(135deg, #E8F6FB 0%, #F4F9FC 100%); border: 1px solid #C5DCE5; border-left: 5px solid #2196D0; border-radius: 8px; padding: 14px 18px; margin: 0 0 20px 0; }
+    #optima-read-aloud .ora-kicker { font-size: 11px; color: #1B6A94; letter-spacing: 0.4px; margin-bottom: 10px; }
+    #optima-read-aloud .ora-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    #optima-read-aloud .ora-controls button { border-radius: 8px; padding: 8px 16px; font-size: 14px; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+    #ora-play { background: #0E1C42; color: #FFFFFF; border: 1.5px solid #0E1C42; }
+    #ora-play:hover:enabled { background: #1B2D5E; }
+    #ora-play:disabled { background: #D0D9E8; border-color: #D0D9E8; color: #6b7a99; cursor: default; }
+    #ora-stop { background: #FFFFFF; color: #0E1C42; border: 1.5px solid #D0D9E8; }
+    #ora-stop:hover:enabled { background: #F4F6FA; border-color: #55C8E8; }
+    #ora-stop:disabled { color: #999; border-color: #E4E9F2; cursor: default; }
+    #optima-read-aloud .ora-speed { font-size: 12px; color: #6b7a99; display: flex; align-items: center; gap: 6px; }
+    #ora-rate { font-family: inherit; font-size: 13px; color: #0E1C42; border: 1.5px solid #D0D9E8; border-radius: 6px; padding: 5px 8px; background: #FFFFFF; }
+    #ora-status { font-size: 12px; color: #666; }
+    .ora-highlight { background: #FDF3E3 !important; box-shadow: inset 4px 0 0 #C7922C; border-radius: 4px; transition: background 0.2s; }
+</style>
+    <div class="ora-kicker">&#128266; READ ALOUD &mdash; LISTEN TO THIS PAGE</div>
+    <div class="ora-controls">
+        <button id="ora-play" type="button" aria-label="Listen to this page">&#9654;&#65039; Listen</button>
+        <button id="ora-stop" type="button" aria-label="Stop reading" disabled>&#9632; Stop</button>
+        <label class="ora-speed">Speed
+            <select id="ora-rate" aria-label="Reading speed">
+                <option value="0.8">Slower</option>
+                <option value="1" selected>Normal</option>
+                <option value="1.25">Faster</option>
+            </select>
+        </label>
+        <span id="ora-status" role="status" aria-live="polite"></span>
+    </div>
+<script>
+(function () {
+    "use strict";
+    var playBtn  = document.getElementById("ora-play");
+    var stopBtn  = document.getElementById("ora-stop");
+    var rateSel  = document.getElementById("ora-rate");
+    var statusEl = document.getElementById("ora-status");
+
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+        playBtn.disabled = true;
+        rateSel.disabled = true;
+        statusEl.textContent = "Read-aloud is not supported in this browser.";
+        return;
+    }
+
+    var LABEL_PLAY   = "▶️ Listen";
+    var LABEL_PAUSE  = "⏸️ Pause";
+    var LABEL_RESUME = "▶️ Resume";
+    var BLOCK_SEL = "p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, dt, dd, figcaption, div";
+    var SKIP_SEL  = "#optima-read-aloud, [data-ra-skip], button, script, style, select, noscript, iframe";
+
+    var queue = [];        // [{ el, text }] — one entry per sentence
+    var idx = 0;
+    var playing = false, paused = false, stopping = false;
+    var currentBlock = null;
+    var currentUtterance = null;  // held to dodge a Chrome garbage-collection bug
+
+    var voices = [];
+    function loadVoices() { voices = window.speechSynthesis.getVoices(); }
+    loadVoices();
+    if ("onvoiceschanged" in window.speechSynthesis) {
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+    function pickVoice() {
+        if (!voices.length) loadVoices();
+        var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
+        return en.filter(function (v) { return /natural/i.test(v.name); })[0]
+            || en.filter(function (v) { return /google us english/i.test(v.name); })[0]
+            || en.filter(function (v) { return v.default; })[0]
+            || en[0] || null;
+    }
+
+    function isVisible(el) {
+        return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    }
+
+    // Walk text nodes, attach each to its nearest block ancestor, split into sentences.
+    function collectQueue() {
+        var root = document.querySelector("[data-readaloud-root]")
+                || document.querySelector(".canvas-frame")
+                || document.body;
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+        var items = [];   // [{ el, text }] — one entry per block, in reading order
+        var node;
+        while ((node = walker.nextNode())) {
+            if (!/\S/.test(node.textContent)) continue;
+            var el = node.parentElement;
+            if (!el || el.closest(SKIP_SEL)) continue;
+            if (!isVisible(el)) continue;
+            var block = el.closest(BLOCK_SEL) || root;
+            var last = items[items.length - 1];
+            if (last && last.el === block) last.text += " " + node.textContent;
+            else items.push({ el: block, text: node.textContent });
+        }
+        var q = [];
+        items.forEach(function (item) {
+            var clean = item.text.replace(/\s+/g, " ").trim();
+            if (!clean) return;
+            var sentences = clean.match(/[^.!?]+[.!?]+[”"')\]]*\s*|[^.!?]+$/g) || [clean];
+            sentences.forEach(function (s) {
+                s = s.trim();
+                if (s) q.push({ el: item.el, text: s });
+            });
+        });
+        return q;
+    }
+
+    function highlight(el) {
+        if (el === currentBlock) return;
+        clearHighlight();
+        currentBlock = el;
+        if (el && el !== document.body) {
+            el.classList.add("ora-highlight");
+            try { el.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+        }
+    }
+    function clearHighlight() {
+        if (currentBlock) currentBlock.classList.remove("ora-highlight");
+        currentBlock = null;
+    }
+
+    function speakNext() {
+        if (idx >= queue.length) { finish("Finished reading this page."); return; }
+        var item = queue[idx];
+        highlight(item.el);
+        var u = new SpeechSynthesisUtterance(item.text);
+        u.rate = parseFloat(rateSel.value) || 1;
+        var v = pickVoice();
+        if (v) u.voice = v;
+        u.onend = function () {
+            if (stopping) return;
+            idx++;
+            speakNext();
+        };
+        u.onerror = function (e) {
+            if (stopping || e.error === "canceled" || e.error === "interrupted") return;
+            idx++;
+            speakNext();
+        };
+        currentUtterance = u;
+        window.speechSynthesis.speak(u);
+        statusEl.textContent = "Reading… " + (idx + 1) + " / " + queue.length;
+    }
+
+    function finish(message) {
+        playing = false;
+        paused = false;
+        clearHighlight();
+        playBtn.textContent = LABEL_PLAY;
+        stopBtn.disabled = true;
+        statusEl.textContent = message || "";
+        currentUtterance = null;
+    }
+
+    playBtn.addEventListener("click", function () {
+        if (playing && !paused) {
+            window.speechSynthesis.pause();
+            paused = true;
+            playBtn.textContent = LABEL_RESUME;
+            statusEl.textContent = "Paused";
+            return;
+        }
+        if (playing && paused) {
+            window.speechSynthesis.resume();
+            paused = false;
+            playBtn.textContent = LABEL_PAUSE;
+            statusEl.textContent = "Reading… " + (idx + 1) + " / " + queue.length;
+            return;
+        }
+        queue = collectQueue();
+        if (!queue.length) { statusEl.textContent = "Nothing to read on this page."; return; }
+        idx = 0;
+        stopping = false;
+        playing = true;
+        paused = false;
+        window.speechSynthesis.cancel();
+        playBtn.textContent = LABEL_PAUSE;
+        stopBtn.disabled = false;
+        speakNext();
+    });
+
+    stopBtn.addEventListener("click", function () {
+        stopping = true;
+        window.speechSynthesis.cancel();
+        finish("");
+    });
+
+    // Changing speed mid-read restarts the current sentence at the new rate.
+    rateSel.addEventListener("change", function () {
+        if (!playing || paused) return;
+        stopping = true;
+        window.speechSynthesis.cancel();
+        setTimeout(function () { stopping = false; speakNext(); }, 60);
+    });
+
+    window.addEventListener("pagehide", function () { window.speechSynthesis.cancel(); });
+})();
+</script>
+</div>
+<!-- ═══ END OPTIMA READ-ALOUD PLAYER ═══ -->
+
+
+<section class="tab" data-title="The Case">
+  <h2>🕵️ Open the case: music has a story</h2>
+  <div class="goals"><div class="gh">🎯 Today's goals</div><ul><li>I will be able to explain what music history is and how music changes over time.</li><li>I will be able to tell what a genre and an era are.</li><li>I will be able to listen for clues: tempo, mood, instruments and melody.</li></ul></div>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w07-l1-m1"><b class="name">MS. MELODY</b>Put on your detective hat! Every piece of music carries clues about the time it came from. Today we learn to spot those clues with our ears and eyes.</div></div>
+  <p class="ainote">🤖 Ms. Melody is an AI tutor. Her picture and voice were made with AI, and her answers were written ahead of time for this lesson.</p>
+  <div class="act"><span class="num">1</span><h3>Your name</h3><input type="text" data-save="name" placeholder="Your first and last name"></div>
+  <div class="act g"><span class="num">2</span><h3>Quick check-in</h3>
+    <p>What kind of music do you like best right now? There is no wrong answer.</p>
+    <div class="pick" data-pick="fav" data-label="Music I like best"><button>🎵 Songs with singing</button><button>🥁 Music with a strong beat</button><button>🎻 Music with lots of instruments</button></div>
+  </div>
+  <h3>The story of music</h3>
+  <p><b>Music history</b> is the story of how music changes over time. Long ago, people made music in one way. Later, new tools, new ideas and new singers changed it.</p>
+  <div class="timeline"><div><span>📜</span>Long ago</div><div><span>📻</span>The 1950s</div><div><span>🎧</span>Today</div></div>
+  <div class="grid g2">
+    <div class="card"><div class="word">Genre</div><p>A <b>type</b> of music. Pop, jazz, country and rock-and-roll are genres. Each one has its own sound.</p></div>
+    <div class="card"><div class="word">Era</div><p>A <b>length of time</b> in history, like the 1950s. Music from one era often sounds different from another.</p></div>
+  </div>
+  <p>When we slow down and really listen, that is <b>music appreciation</b>. We notice how fast it is, how it feels, what is playing and how the tune moves.</p>
+  <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/hXCwQB9De88" title="Music history and music appreciation" allowfullscreen></iframe></div>
+  <p class="credit"><a href="https://www.youtube.com/watch?v=hXCwQB9De88" target="_blank" rel="noopener">▶ Watch on YouTube</a> · Video hosted on YouTube. It belongs to its creator and is shared here for learning.</p>
+  <div class="act"><span class="num">3</span><h3>Detective words</h3>
+    <p>What is music history?</p>
+    <div class="choice" data-q="mh" data-label="What music history is" data-ans="The story of how music changes over time" data-ok="Yes! Music history follows how music changes over time." data-no="History is a story that moves through time. Which choice is about that?"><button>How loud a song is</button><button>A song with no words</button><button>The story of how music changes over time</button><button>A list of every drum</button></div>
+    <p>A genre is a...</p>
+    <div class="choice" data-q="genre" data-label="Genre" data-ans="type of music" data-ok="Right! Jazz and country are two genres." data-no="Think of jazz, pop and country. What are they all?"><button>type of music</button><button>music stand</button><button>length of a note</button><button>kind of rest</button></div>
+    <p>An era is a...</p>
+    <div class="choice" data-q="era" data-label="Era" data-ans="length of time in history" data-ok="Yes! The 1950s is one era." data-no="The 1950s is an example. What are the 1950s?"><button>kind of guitar</button><button>very high note</button><button>length of time in history</button><button>group of singers</button></div>
+  </div>
+  <div class="next"><button class="btn">Continue to Time Gallery →</button></div>
+</section>
+
+<section class="tab" data-title="Time Gallery">
+  <h2>🖼️ Step into the Music Time Gallery</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w07-l1-m2"><b class="name">MS. MELODY</b>This gallery has a wall for different times, and one desk full of clues. Turn all the way around. Look, listen and collect your evidence!</div></div>
+  <div class="act"><span class="num">4</span><h3>Visit every wall</h3>
+    <p>Turn left and right. Do the task on each wall before you leave it.</p>
+    <div class="room3d" data-room="gallery" data-theme="study" data-title="The Music Time Gallery" data-obl-immersive="first-person 3D gallery: turn to walls for long ago, the 1950s and today, examine an old music page, play sounds and solve a listening clue">
+      <div class="wall" data-name="Long Ago">
+        <h3>📜 Long ago</h3>
+        <figure class="museum" style="margin:6px auto"><img data-zoom="2.6" src="img/antiphonary-leaf.jpg" alt="An old music book page with handwritten words, ruled lines and many small black notes" style="max-height:230px"><figcaption>A music book page, Germany, 1400s.<span class="cr">Manuscript Leaf from an Antiphonary. The Metropolitan Museum of Art, public domain. <a href="https://www.metmuseum.org/art/collection/search/466716" target="_blank" rel="noopener">Source</a></span></figcaption></figure>
+        <p>Before printing and recording, people copied music by hand.</p>
+        <div class="choice" data-q="oldpage" data-label="Clue on the old page" data-ans="Notes drawn by hand on lines" data-ok="Yes! Someone drew every note. That is a clue from long ago." data-no="Use the magnifying glass. What are the black marks sitting on?"><button>A photo of a band</button><button>Notes drawn by hand on lines</button><button>A button to press play</button></div>
+        <button class="btn" id="gOld">▶ Play a slow, simple tune</button>
+      </div>
+      <div class="wall" data-name="The 1950s">
+        <h3>📻 The 1950s</h3>
+        <div class="record" id="gRec" aria-hidden="true"></div>
+        <p style="text-align:center">Many families played music on <b>records</b> and heard it on the <b>radio</b>. Rock-and-roll was a new sound.</p>
+        <div style="text-align:center"><button class="btn green" id="gBeat">▶ Spin a strong beat</button></div>
+        <p style="text-align:center">Clap along. Can you feel the beat push you forward?</p>
+      </div>
+      <div class="wall" data-name="Today">
+        <h3>🎧 Today</h3>
+        <div class="phones" aria-hidden="true">🎧 📱</div>
+        <p style="text-align:center">Now people can listen almost anywhere. New music is made every day, with old instruments and with computers.</p>
+        <div style="text-align:center"><button class="btn" id="gNow">▶ Play a bouncy tune</button></div>
+        <p style="text-align:center">Which parts of this tune would you change to make it your own?</p>
+      </div>
+      <div class="wall" data-name="Clue Desk">
+        <h3>🔍 The clue desk</h3>
+        <p>A detective asks: Is it fast or slow? How does it feel? What is playing? Does the tune go up or down?</p>
+        <p>Play the same tune two ways. Listen for speed.</p>
+        <button class="btn" id="gA">▶ First one</button> <button class="btn" id="gB">▶ Second one</button>
+        <div class="choice" data-q="faster" data-label="Which tune was faster" data-ans="The second one" data-ok="Yes! The second one moved quicker. That is a faster tempo." data-no="Play both again and tap your knee with each note."><button>The first one</button><button>The second one</button><button>They were the same</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="next"><button class="btn">Continue to Detective Rules →</button></div>
+</section>
+
+<section class="tab" data-title="Detective Rules">
+  <h2>📋 The detective's rules</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w07-l1-m3"><b class="name">MS. MELODY</b>Good music detectives follow rules. They listen first, tell what they really hear, and never guess at facts. Now try the rules on a mystery tune!</div></div>
+  <ol class="rules">
+    <li><b>Listen all the way through</b> before you decide.</li>
+    <li><b>Ask about time:</b> When was it made? What was life like then?</li>
+    <li><b>Collect clues:</b> tempo (speed), mood (feeling), instruments and melody (tune).</li>
+    <li><b>Be honest:</b> say what you hear. Check facts before you share them.</li>
+  </ol>
+  <div class="act g"><span class="num">5</span><h3>Mystery tune</h3>
+    <p>Press play as many times as you like. Then collect your clues. There is no wrong mood.</p>
+    <button class="btn green" id="myst">▶ Play the mystery tune</button>
+    <p><b>Tempo</b></p><div class="pick" data-pick="tempo" data-label="Mystery tune tempo"><button>Fast</button><button>Slow</button><button>In between</button></div>
+    <p><b>Mood</b></p><div class="pick" data-pick="mood" data-label="Mystery tune mood"><button>Happy</button><button>Calm</button><button>Serious</button><button>Silly</button></div>
+    <p><b>Melody</b></p><div class="pick" data-pick="shape" data-label="Mystery tune shape at the start"><button>Starts by going up</button><button>Starts by going down</button><button>Stays on one note</button></div>
+  </div>
+  <div class="act"><span class="num">6</span><h3>Check your rules</h3>
+    <p>What does music appreciation mean?</p>
+    <div class="choice" data-q="apprec" data-label="Music appreciation" data-ans="Listening closely and noticing what you hear" data-ok="Yes! Close listening is how detectives work." data-no="Which choice uses your ears with care?"><button>Turning the music up loud</button><button>Listening closely and noticing what you hear</button><button>Only playing songs you already know</button></div>  </div>
+  <details class="ask"><summary>💬 Ask Ms. Melody</summary><div class="qs"><button data-a="People study old books, letters, paintings and old instruments. Each one is a clue. Newer music can be saved on recordings.">How do we know about old music?</button><button data-a="No. Two people can feel different moods from the same tune. Say what you feel and point to something you heard.">Is there one right mood?</button><button data-a="Your ears catch new things each time. Try listening for just one clue on each turn.">Why listen more than once?</button><button data-a="No, it keeps going. Someone is making new music right now, and it may be part of the story one day.">Does music ever stop changing?</button></div><div class="ans"></div></details>
+  <div class="next"><button class="btn">Continue to My Notes →</button></div>
+</section>
+
+<section class="tab" data-title="My Notes">
+  <h2>📝 My detective report</h2>
+  <div class="act g"><span class="num">7</span>
+    <h3>How does music change over time? Use one thing from the gallery.</h3>
+    <textarea id="ans-change" data-save="change" data-label="How music changes over time" placeholder="Long ago people ... but later ..."></textarea>
+    <h3>A detective has the responsibility to listen carefully and tell the truth. When did you listen carefully today?</h3>
+    <textarea id="ans-resp" data-save="resp" data-label="A time I listened carefully (responsibility)" placeholder="I listened carefully when ..."></textarea>
+  </div>
+  <div class="act"><span class="num">8</span><h3>Before you turn in</h3>
+    <div class="checklist"><label><input type="checkbox"> I visited the walls of the gallery.</label><label><input type="checkbox"> I collected clues for the mystery tune.</label><label><input type="checkbox"> I wrote two answers.</label></div>
+    <button class="btn green" id="pdfBtn">📄 Save my PDF</button>
+  </div>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w07-l1-m4"><b class="name">MS. MELODY</b>Case closed, detective! Whenever you hear a song, ask two questions. When was this made, and what is its story?</div></div>
+</section>
+</main>
+<footer>Music Intermediate I · Optima Academy Online · Academic Design and Curriculum · Sounds on this page are made by your browser. Videos belong to their creators.</footer>
+<script src="kit.js"></script><script src="fall.js"></script>
+<script>
+QA('.pick').forEach(box => {
+  const k = LID + ':pick:' + box.dataset.pick, bs = [...box.querySelectorAll('button')];
+  const mark = () => bs.forEach(b => b.classList.toggle('on', b.textContent === localStorage.getItem(k)));
+  bs.forEach(b => b.onclick = () => { localStorage.setItem(k, b.textContent); mark(); });
+  mark();
+});
+Q('#gOld').onclick = () => playNotes(['D4','E4','F4','E4','D4'], { gap: .9, dur: .85 });
+Q('#gNow').onclick = () => playNotes(['C5','E5','G5','E5','C5','E5','G5'], { gap: .22, dur: .18 });
+let recTimer = 0;
+Q('#gBeat').onclick = () => {
+  const rec = Q('#gRec'); rec.classList.add('spin'); clearTimeout(recTimer);
+  for (let k = 0; k < 8; k++) setTimeout(() => { if (k % 2) hitOr('snare-tap', 1, 1, () => click(true)); else drum(); }, k * 400);
+  recTimer = setTimeout(() => rec.classList.remove('spin'), 3400);
+};
+const caseTune = ['C4','E4','G4','E4','F4','D4','C4'];
+Q('#gA').onclick = () => playNotes(caseTune, { gap: .65, dur: .55 });
+Q('#gB').onclick = () => playNotes(caseTune, { gap: .28, dur: .25 });
+Q('#myst').onclick = () => playNotes(['C4','D4','E4','G4','E4','G4','A4','G4'], { gap: .4 });
+window.pdfExtra = () => '<h3>My clues</h3><ul>' + QA('.pick').map(b => '<li>' + b.dataset.label + ': ' + (localStorage.getItem(LID + ':pick:' + b.dataset.pick) || '(not chosen)') + '</li>').join('') + '</ul>';
+</script>
+<script type="application/json" id="obl-config">{"subject": "other", "lesson": "5013090-w07-l1-music-history-detectives", "title": "Lesson 1 · Music History Detectives", "grading": {"points": 10}, "pad": {"paper": "lined", "required": false}}</script>
+<!-- OBL:start -->
+<link rel="stylesheet" href="obl/obl.css">
+<script src="obl/obl.js"></script>
+<script src="obl/obl-pad.js"></script>
+<!-- OBL:end -->
+<script type="application/json" id="optima-standards">{"schema":"optima-standards-inpage/1","course":"5013090","tagged":"2026-12-31","frameworks":[{"id":"fl","state":"FL","label":"Florida Course Standards (B.E.S.T. / NGSSS via CPALMS)"},{"id":"tx","state":"TX","label":"TEKS"},{"id":"al","state":"AL","label":"Alabama Course of Study"},{"id":"ar","state":"AR","label":"Arkansas Academic Standards"},{"id":"mo","state":"MO","label":"Missouri Learning Standards"}],"item":[{"fw":"fl","code":"MU.3.C.1.1","role":"teach"},{"fw":"fl","code":"MU.3.O.1.1","role":"practice"},{"fw":"tx","code":"117.112(b)(5)(B)","role":"teach"},{"fw":"tx","code":"117.112(b)(1)(C)","role":"practice"},{"fw":"mo","code":"MU:Cn11A.3a","role":"assess"}],"blocks":{"your-name":{"hash":"ea70fc9c692d","tags":[{"fw":"tx","code":"117.112(b)(5)(B)","role":"teach"},{"fw":"fl","code":"MU.3.C.1.1","role":"teach"},{"fw":"mo","code":"MU:Cn11A.3a","role":"teach"}]},"visit-every-wall":{"hash":"c5e443aee57b","tags":[{"fw":"mo","code":"MU:Cn11A.3a","role":"teach"}]},"the-clue-desk":{"hash":"2e66c5ab129d","tags":[{"fw":"tx","code":"117.112(b)(6)(C)","role":"assess"}]},"the-detective-s-rules":{"hash":"8f72b01fe945","tags":[{"fw":"fl","code":"MU.3.C.1.1","role":"teach"}]},"mystery-tune":{"hash":"76a0fa4d19b8","tags":[{"fw":"fl","code":"MU.3.O.1.1","role":"practice"},{"fw":"tx","code":"117.112(b)(1)(C)","role":"practice"}]},"ask-ms-melody":{"hash":"5f908e95d7cc","tags":[{"fw":"mo","code":"MU:Cn11A.3a","role":"assess"}]}}}</script>
+</body></html>

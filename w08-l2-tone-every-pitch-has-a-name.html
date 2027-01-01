@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 2 · Tone: Every Pitch Has a Name</title>
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="fall.css">
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:12px 0}
+.two .card .ico{font-size:52px;line-height:1.2}
+.stone{display:grid;place-items:center;width:96px;height:96px;margin:4px auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d9d2c3);border:5px solid var(--gold);font-size:52px;font-weight:800;color:var(--navy)}
+.mid{text-align:center}
+.cardpic{height:190px;max-width:100%;object-fit:contain;display:block;margin:0 auto 8px}
+</style></head>
+<body data-lesson="mi1s1-w08-l2">
+<header class="top"><div><div class="brand">OPTIMA ACADEMY ONLINE · MUSIC INTERMEDIATE I</div><h1><a href="index.html" title="Back to the Fall map">Lesson 2 · Tone: Every Pitch Has a Name</a></h1><div class="meta">Week 8 · The Listening Tower · Lesson 2 of 2 · 10 points · about 20 minutes</div></div>
+<div class="tools"><button class="btn ghost" id="fs-btn">⛶ Full screen</button></div></header>
+<div class="progress"><div class="bar"><div class="fill"></div></div><nav class="path"></nav></div>
+<main>
+<div id="optima-read-aloud">
+<style>
+    #optima-read-aloud { background: linear-gradient(135deg, #E8F6FB 0%, #F4F9FC 100%); border: 1px solid #C5DCE5; border-left: 5px solid #2196D0; border-radius: 8px; padding: 14px 18px; margin: 0 0 20px 0; }
+    #optima-read-aloud .ora-kicker { font-size: 11px; color: #1B6A94; letter-spacing: 0.4px; margin-bottom: 10px; }
+    #optima-read-aloud .ora-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    #optima-read-aloud .ora-controls button { border-radius: 8px; padding: 8px 16px; font-size: 14px; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+    #ora-play { background: #0E1C42; color: #FFFFFF; border: 1.5px solid #0E1C42; }
+    #ora-play:hover:enabled { background: #1B2D5E; }
+    #ora-play:disabled { background: #D0D9E8; border-color: #D0D9E8; color: #6b7a99; cursor: default; }
+    #ora-stop { background: #FFFFFF; color: #0E1C42; border: 1.5px solid #D0D9E8; }
+    #ora-stop:hover:enabled { background: #F4F6FA; border-color: #55C8E8; }
+    #ora-stop:disabled { color: #999; border-color: #E4E9F2; cursor: default; }
+    #optima-read-aloud .ora-speed { font-size: 12px; color: #6b7a99; display: flex; align-items: center; gap: 6px; }
+    #ora-rate { font-family: inherit; font-size: 13px; color: #0E1C42; border: 1.5px solid #D0D9E8; border-radius: 6px; padding: 5px 8px; background: #FFFFFF; }
+    #ora-status { font-size: 12px; color: #666; }
+    .ora-highlight { background: #FDF3E3 !important; box-shadow: inset 4px 0 0 #C7922C; border-radius: 4px; transition: background 0.2s; }
+</style>
+    <div class="ora-kicker">&#128266; READ ALOUD &mdash; LISTEN TO THIS PAGE</div>
+    <div class="ora-controls">
+        <button id="ora-play" type="button" aria-label="Listen to this page">&#9654;&#65039; Listen</button>
+        <button id="ora-stop" type="button" aria-label="Stop reading" disabled>&#9632; Stop</button>
+        <label class="ora-speed">Speed
+            <select id="ora-rate" aria-label="Reading speed">
+                <option value="0.8">Slower</option>
+                <option value="1" selected>Normal</option>
+                <option value="1.25">Faster</option>
+            </select>
+        </label>
+        <span id="ora-status" role="status" aria-live="polite"></span>
+    </div>
+<script>
+(function () {
+    "use strict";
+    var playBtn  = document.getElementById("ora-play");
+    var stopBtn  = document.getElementById("ora-stop");
+    var rateSel  = document.getElementById("ora-rate");
+    var statusEl = document.getElementById("ora-status");
+
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+        playBtn.disabled = true;
+        rateSel.disabled = true;
+        statusEl.textContent = "Read-aloud is not supported in this browser.";
+        return;
+    }
+
+    var LABEL_PLAY   = "▶️ Listen";
+    var LABEL_PAUSE  = "⏸️ Pause";
+    var LABEL_RESUME = "▶️ Resume";
+    var BLOCK_SEL = "p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, dt, dd, figcaption, div";
+    var SKIP_SEL  = "#optima-read-aloud, [data-ra-skip], button, script, style, select, noscript, iframe";
+
+    var queue = [];        // [{ el, text }] — one entry per sentence
+    var idx = 0;
+    var playing = false, paused = false, stopping = false;
+    var currentBlock = null;
+    var currentUtterance = null;  // held to dodge a Chrome garbage-collection bug
+
+    var voices = [];
+    function loadVoices() { voices = window.speechSynthesis.getVoices(); }
+    loadVoices();
+    if ("onvoiceschanged" in window.speechSynthesis) {
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+    function pickVoice() {
+        if (!voices.length) loadVoices();
+        var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
+        return en.filter(function (v) { return /natural/i.test(v.name); })[0]
+            || en.filter(function (v) { return /google us english/i.test(v.name); })[0]
+            || en.filter(function (v) { return v.default; })[0]
+            || en[0] || null;
+    }
+
+    function isVisible(el) {
+        return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    }
+
+    // Walk text nodes, attach each to its nearest block ancestor, split into sentences.
+    function collectQueue() {
+        var root = document.querySelector("[data-readaloud-root]")
+                || document.querySelector(".canvas-frame")
+                || document.body;
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+        var items = [];   // [{ el, text }] — one entry per block, in reading order
+        var node;
+        while ((node = walker.nextNode())) {
+            if (!/\S/.test(node.textContent)) continue;
+            var el = node.parentElement;
+            if (!el || el.closest(SKIP_SEL)) continue;
+            if (!isVisible(el)) continue;
+            var block = el.closest(BLOCK_SEL) || root;
+            var last = items[items.length - 1];
+            if (last && last.el === block) last.text += " " + node.textContent;
+            else items.push({ el: block, text: node.textContent });
+        }
+        var q = [];
+        items.forEach(function (item) {
+            var clean = item.text.replace(/\s+/g, " ").trim();
+            if (!clean) return;
+            var sentences = clean.match(/[^.!?]+[.!?]+[”"')\]]*\s*|[^.!?]+$/g) || [clean];
+            sentences.forEach(function (s) {
+                s = s.trim();
+                if (s) q.push({ el: item.el, text: s });
+            });
+        });
+        return q;
+    }
+
+    function highlight(el) {
+        if (el === currentBlock) return;
+        clearHighlight();
+        currentBlock = el;
+        if (el && el !== document.body) {
+            el.classList.add("ora-highlight");
+            try { el.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+        }
+    }
+    function clearHighlight() {
+        if (currentBlock) currentBlock.classList.remove("ora-highlight");
+        currentBlock = null;
+    }
+
+    function speakNext() {
+        if (idx >= queue.length) { finish("Finished reading this page."); return; }
+        var item = queue[idx];
+        highlight(item.el);
+        var u = new SpeechSynthesisUtterance(item.text);
+        u.rate = parseFloat(rateSel.value) || 1;
+        var v = pickVoice();
+        if (v) u.voice = v;
+        u.onend = function () {
+            if (stopping) return;
+            idx++;
+            speakNext();
+        };
+        u.onerror = function (e) {
+            if (stopping || e.error === "canceled" || e.error === "interrupted") return;
+            idx++;
+            speakNext();
+        };
+        currentUtterance = u;
+        window.speechSynthesis.speak(u);
+        statusEl.textContent = "Reading… " + (idx + 1) + " / " + queue.length;
+    }
+
+    function finish(message) {
+        playing = false;
+        paused = false;
+        clearHighlight();
+        playBtn.textContent = LABEL_PLAY;
+        stopBtn.disabled = true;
+        statusEl.textContent = message || "";
+        currentUtterance = null;
+    }
+
+    playBtn.addEventListener("click", function () {
+        if (playing && !paused) {
+            window.speechSynthesis.pause();
+            paused = true;
+            playBtn.textContent = LABEL_RESUME;
+            statusEl.textContent = "Paused";
+            return;
+        }
+        if (playing && paused) {
+            window.speechSynthesis.resume();
+            paused = false;
+            playBtn.textContent = LABEL_PAUSE;
+            statusEl.textContent = "Reading… " + (idx + 1) + " / " + queue.length;
+            return;
+        }
+        queue = collectQueue();
+        if (!queue.length) { statusEl.textContent = "Nothing to read on this page."; return; }
+        idx = 0;
+        stopping = false;
+        playing = true;
+        paused = false;
+        window.speechSynthesis.cancel();
+        playBtn.textContent = LABEL_PAUSE;
+        stopBtn.disabled = false;
+        speakNext();
+    });
+
+    stopBtn.addEventListener("click", function () {
+        stopping = true;
+        window.speechSynthesis.cancel();
+        finish("");
+    });
+
+    // Changing speed mid-read restarts the current sentence at the new rate.
+    rateSel.addEventListener("change", function () {
+        if (!playing || paused) return;
+        stopping = true;
+        window.speechSynthesis.cancel();
+        setTimeout(function () { stopping = false; speakNext(); }, 60);
+    });
+
+    window.addEventListener("pagehide", function () { window.speechSynthesis.cancel(); });
+})();
+</script>
+</div>
+<!-- ═══ END OPTIMA READ-ALOUD PLAYER ═══ -->
+
+
+<section class="tab" data-title="Two Meanings">
+  <h2>✌️ One word, two meanings</h2>
+  <div class="goals"><div class="gh">🎯 Today's goals</div><ul><li>I will be able to tell two meanings of the word tone.</li><li>I will be able to match notes I hear to their letter names.</li><li>I will be able to say what gives an instrument its special sound.</li></ul></div>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w08-l2-m1"><b class="name">MS. MELODY</b>Here is a sneaky word: <b>tone</b>. It means two different things in music, and today you will master both.</div></div>
+  <p class="ainote">🤖 Ms. Melody is an AI tutor. Her picture and voice were made with AI, and her answers were written ahead of time for this lesson.</p>
+  <div class="act"><span class="num">1</span><h3>Your name</h3><input type="text" data-save="name" placeholder="Your first and last name"></div>
+  <div class="two">
+    <div class="card"><div class="ico">🎨</div><div class="word">Tone as a sound</div><p>The <b>special sound</b> of an instrument or a voice. A music word for it is <b>timbre</b> (say TAM-ber).</p></div>
+    <div class="card"><div class="ico">🔠</div><div class="word">Tone as a note</div><p>One musical <b>note</b> with a <b>letter name</b>, from A to G. How high or low it sounds is its <b>pitch</b>.</p></div>
+  </div>
+  <div class="act g"><span class="num">2</span><h3>Same letter or different letter?</h3>
+    <p>Press play. Then say if the two notes you hear are the same pitch or different.</p>
+    <button class="btn green" id="pairA">▶ Pair 1</button> <button class="btn green" id="pairB">▶ Pair 2</button>
+    <p><b>My ears say pair 2 is:</b></p>
+    <div class="pick" id="pair2"></div><div class="fb" id="pairfb"></div>
+    <p>A tone can be one musical note. What kind of name does that note have?</p>
+    <div class="choice" data-q="letter" data-label="The kind of name a note has" data-ans="A letter name" data-ok="Yes! Like the note A or the note C." data-no="Look at the card about tone as a note."><button>A number name</button><button>A letter name</button><button>A color name</button></div>
+    <p>How high or low a note sounds is called its...</p>
+    <div class="choice" data-q="pitch" data-label="High or low is called" data-ans="pitch" data-ok="Yes! Pitch is the high or low of a sound." data-no="Look at the card about tone as a note. Which word goes with high and low?"><button>tempo</button><button>beat</button><button>pitch</button><button>rest</button></div>
+  </div>
+  <div class="next"><button class="btn">Continue to Alphabet Bridge →</button></div>
+</section>
+
+<section class="tab" data-title="Alphabet Bridge">
+  <h2>🌉 Cross the Alphabet Bridge</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w08-l2-m2"><b class="name">MS. MELODY</b>The bridge has eight stones, and each one sings its own note. Walk forward, press play at every stone, and listen to what your ears notice.</div></div>
+  <div class="act"><span class="num">3</span><h3>Walk all eight stones</h3>
+    <div class="walk3d" data-room="bridge" data-theme="forest" data-title="The Alphabet Bridge" data-obl-immersive="first-person 3D walk: cross a bridge of eight lettered stones, play the pitch on each one, and compare the first and last">
+      <div class="stop" data-name="Stone A"><div class="stone">A</div><div class="mid"><button class="btn green" data-play="A4">▶ Play A</button></div><div data-staff="A4"></div><p class="mid">The first stone. Hum this note and remember it.</p></div>
+      <div class="stop" data-name="Stone B"><div class="stone">B</div><div class="mid"><button class="btn green" data-play="B4">▶ Play B</button></div><div data-staff="B4"></div><p class="mid">B sits on the middle line of the staff.</p></div>
+      <div class="stop" data-name="Stone C"><div class="stone">C</div><div class="mid"><button class="btn green" data-play="C5">▶ Play C</button></div><div data-staff="C5"></div><p class="mid">Sing "C" on the note you hear.</p></div>
+      <div class="stop" data-name="Stone D"><div class="stone">D</div><div class="mid"><button class="btn green" data-play="D5">▶ Play D</button> <button class="btn" data-play="B4">▶ Play B again</button></div>
+        <p class="mid">Compare the two sounds.</p>
+        <div class="choice" data-q="db" data-label="D compared with B" data-ans="D sounds higher than B" data-ok="Yes! Your ears caught it." data-no="Play B first, then D. Did the sound move up or down?"><button>D sounds lower than B</button><button>D sounds higher than B</button><button>They sound the same</button></div></div>
+      <div class="stop" data-name="Stone E"><div class="stone">E</div><div class="mid"><button class="btn green" data-play="E5">▶ Play E</button></div><div data-staff="E5"></div><p class="mid">E sits in the top space of the staff.</p></div>
+      <div class="stop" data-name="Stone F"><div class="stone">F</div><div class="mid"><button class="btn green" data-play="F5">▶ Play F</button></div><div data-staff="F5"></div><p class="mid">F sits on the top line.</p></div>
+      <div class="stop" data-name="Stone G"><div class="stone">G</div><div class="mid"><button class="btn green" data-play="G5">▶ Play G</button></div><div data-staff="G5"></div><p class="mid">The letters are almost used up. What comes next? Walk on.</p></div>
+      <div class="stop" data-name="Last Stone A"><div class="stone">A</div><div class="mid"><button class="btn green" data-play="A5">▶ Play this A</button> <button class="btn" data-play="A4">▶ Play the first A</button> <button class="btn" id="twoA">▶ Both</button></div><div data-staff="A5"></div><p class="mid">You met A at the start, and here it is again. The two are an <b>octave</b> apart.</p></div>
+    </div>
+  </div>
+  <div class="act g"><span class="num">4</span><h3>Back on solid ground</h3>
+    <p>As you walked forward across the bridge, what happened to the pitch?</p>
+    <div class="choice" data-q="climb" data-label="Pitch across the bridge" data-ans="It climbed higher, step by step" data-ok="Yes! Each stone sang a little higher than the one before." data-no="Go back and play the stones one after another."><button>It stayed the same</button><button>It sank lower and lower</button><button>It climbed higher, step by step</button></div>
+    <h3>Which stone's note could you sing best? Tell its letter.</h3>
+    <textarea id="ans-stone" data-save="stone" data-label="The stone I could sing best" placeholder="I could sing stone ... best because ..."></textarea>
+  </div>
+  <div class="next"><button class="btn">Continue to Tone Color →</button></div>
+</section>
+
+<section class="tab" data-title="Tone Color">
+  <h2>🎨 Tone color</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w08-l2-m3"><b class="name">MS. MELODY</b>Now for the other meaning. Close your eyes and listen to three real instruments. Could you tell them apart without looking?</div></div>
+  <div class="grid g2">
+    <div class="card"><img class="cardpic" src="img/flute-met.jpg" alt="A flute from a museum collection"><div class="word">Flute</div><p>Soft and breathy. Air across a hole makes the sound.</p><button class="btn" onclick="clip('flute-melody',5)">▶ Hear the flute</button></div>
+    <div class="card"><img class="cardpic" src="img/trumpet-met.jpg" alt="A trumpet from a museum collection"><div class="word">Trumpet</div><p>Bright and brassy. Buzzing lips and a metal tube.</p><button class="btn" onclick="clip('trumpet-melody',5)">▶ Hear the trumpet</button></div>
+    <div class="card"><img class="cardpic" src="img/violin-family.jpg" alt="A violin from a museum collection"><div class="word">Violin</div><p>Smooth and singing. A bow makes the strings shake.</p><button class="btn" onclick="clip('violin-arco',5)">▶ Hear the violin</button></div>
+  </div>
+  <p class="cr" style="text-align:center;font-size:12.5px;color:#8a7a5a">Instrument photos: The Metropolitan Museum of Art, public domain (Open Access).</p>
+  <div class="act"><span class="num">5</span><h3>Mystery player</h3>
+    <p>Which instrument is playing?</p>
+    <button class="btn green" id="whoBtn">▶ Play the mystery sound</button>
+    <div class="pick" id="who"></div><div class="fb" id="whofb"></div>
+    <p>The special sound of an instrument or voice is called its...</p>
+    <div class="choice" data-q="timbre" data-label="The special sound is called" data-ans="timbre" data-ok="Yes! Timbre, also called tone color." data-no="Think about tone as a sound. That meaning has a music word of its own."><button>beat</button><button>tempo</button><button>rest</button><button>timbre</button></div>
+    <p>A flute and a trumpet play the very same note. What will you hear?</p>
+    <div class="choice" data-q="samenote" data-label="Flute and trumpet on one note" data-ans="Each still has its own special sound" data-ok="Yes! Same pitch, different tone color." data-no="The pitch matches. What about the way each one is built?"><button>Two sounds that are exactly alike</button><button>Each still has its own special sound</button><button>No sound at all</button></div>
+  </div>
+  <details class="ask"><summary>💬 Ask Ms. Melody</summary><div class="qs"><button data-a="Yes. Each voice has its own shape and size inside, so you can often tell a friend just by hearing them.">Do voices have tone color too?</button><button data-a="What an instrument is made of, its shape and how you start the sound all change what you hear.">What changes an instrument's sound?</button><button data-a="It is a French word that music borrowed. That is why it does not sound the way it is spelled.">Why is timbre said that way?</button><button data-a="Hum along first, then sing the letter on that same sound. Take your time.">How do I sing a note I hear?</button></div><div class="ans"></div></details>
+  <div class="next"><button class="btn">Continue to My Notes →</button></div>
+</section>
+
+<section class="tab" data-title="My Notes">
+  <h2>📝 My tone and notes</h2>
+  <div class="act g"><span class="num">6</span>
+    <h3>What does the word tone mean in music? Use your own words.</h3>
+    <textarea id="ans-tone" data-save="tone" data-label="What tone means" placeholder="In music, tone can mean ... It can also mean ..."></textarea>
+    <h3>Write the seven letters of the musical alphabet in order.</h3>
+    <textarea id="ans-letters" data-save="letters" data-label="The seven letters" placeholder="The letters are ..."></textarea>
+    <h3>Name one thing that gives an instrument its special tone.</h3>
+    <textarea id="ans-quality" data-save="quality" data-label="What gives an instrument its tone" placeholder="An instrument sounds special because ..."></textarea>
+  </div>
+  <div class="act"><span class="num">7</span><h3>Before you turn in</h3>
+    <div class="checklist"><label><input type="checkbox"> I crossed the Alphabet Bridge.</label><label><input type="checkbox"> I listened to the instruments.</label><label><input type="checkbox"> I wrote three answers.</label></div>
+    <button class="btn green" id="pdfBtn">📄 Save my PDF</button>
+  </div>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w08-l2-m4"><b class="name">MS. MELODY</b>You crossed the whole bridge and your ears did the work. Every pitch has a name, and every instrument has a color!</div></div>
+</section>
+</main>
+<footer>Music Intermediate I · Optima Academy Online · Academic Design and Curriculum · Sounds on this page are made by your browser. Videos belong to their creators.</footer>
+<script src="kit.js"></script><script src="fall.js"></script>
+<script>
+QA('[data-play]').forEach(b => b.onclick = () => tone(FR[b.dataset.play], .9));
+QA('[data-staff]').forEach(d => d.innerHTML = staffSVG([d.dataset.staff], { w: 190, label: 'The note on this stone, drawn on a treble staff' }));
+Q('#twoA').onclick = () => playChord(['A4','A5'], 1.6);
+Q('#pairA').onclick = () => playNotes(['C5','C5'], { gap: .8, dur: .7 });
+Q('#pairB').onclick = () => playNotes(['C5','G5'], { gap: .8, dur: .7 });
+
+function pickRow(box, names, key, after) {
+  names.forEach(n => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.style.margin = '4px'; b.textContent = n;
+    b.onclick = () => { localStorage.setItem(LID + ':pick:' + key, n); [...box.children].forEach(x => { x.style.background = x === b ? 'var(--purple-l)' : ''; }); after && after(n); }; box.appendChild(b); });
+}
+pickRow(Q('#pair2'), ['The same pitch', 'Two different pitches'], 'pair2', n => {
+  const ok = n === 'Two different pitches', fb = Q('#pairfb'); fb.className = 'fb ' + (ok ? 'ok' : 'no');
+  fb.textContent = ok ? 'Yes! The second note of pair 2 jumped to a new pitch.' : 'Play pair 2 again. Does the second note move?';
+});
+let mystery = 'trumpet';
+const mysteryClips = { flute: ['flute-bird', 4], trumpet: ['trumpet-melody', 4], violin: ['violin-pizz', 4] };
+Q('#whoBtn').onclick = () => clip(mysteryClips[mystery][0], mysteryClips[mystery][1]);
+pickRow(Q('#who'), ['Flute', 'Trumpet', 'Violin'], 'who', n => {
+  const ok = n.toLowerCase() === mystery, fb = Q('#whofb'); fb.className = 'fb ' + (ok ? 'ok' : 'no');
+  fb.textContent = ok ? 'Yes! You knew it by its tone color.' : 'Play it again and compare with the three cards.';
+});
+window.pdfExtra = () => '<h3>My listening picks</h3><p>Pair 2: ' + (localStorage.getItem(LID + ':pick:pair2') || '(not chosen)') + '. Mystery instrument: ' + (localStorage.getItem(LID + ':pick:who') || '(not chosen)') + '.</p>';
+</script>
+<script type="application/json" id="obl-config">{"subject": "other", "lesson": "5013090-w08-l2-tone-every-pitch-has-a-name", "title": "Lesson 2 · Tone: Every Pitch Has a Name", "grading": {"points": 10}, "pad": {"paper": "lined", "required": false}}</script>
+<!-- OBL:start -->
+<link rel="stylesheet" href="obl/obl.css">
+<script src="obl/obl.js"></script>
+<script src="obl/obl-pad.js"></script>
+<!-- OBL:end -->
+<script type="application/json" id="optima-standards">{"schema":"optima-standards-inpage/1","course":"5013090","tagged":"2026-12-31","frameworks":[{"id":"fl","state":"FL","label":"Florida Course Standards (B.E.S.T. / NGSSS via CPALMS)"},{"id":"tx","state":"TX","label":"TEKS"},{"id":"al","state":"AL","label":"Alabama Course of Study"},{"id":"ar","state":"AR","label":"Arkansas Academic Standards"},{"id":"mo","state":"MO","label":"Missouri Learning Standards"}],"item":[{"fw":"tx","code":"117.112(b)(1)(B)","role":"assess"},{"fw":"tx","code":"117.112(b)(6)(B)","role":"assess"}],"blocks":{"back-on-solid-ground":{"hash":"99dd8d1d9fab","tags":[{"fw":"tx","code":"117.112(b)(6)(B)","role":"assess"}]},"tone-color":{"hash":"e440924efe87","tags":[{"fw":"tx","code":"117.112(b)(1)(B)","role":"teach"}]},"mystery-player":{"hash":"e7088c2692f7","tags":[{"fw":"tx","code":"117.112(b)(1)(B)","role":"assess"}]},"name-one-thing-that-gives-an-instrument-":{"hash":"55055512bb8a","tags":[{"fw":"tx","code":"117.112(b)(1)(B)","role":"assess"}]}}}</script>
+</body></html>

@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 1 · Meet Mozart</title>
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="fall.css">
+<style>
+#cities .btn{margin:4px}
+</style></head>
+<body data-lesson="mi1s1-w11-l1">
+<header class="top"><div><div class="brand">OPTIMA ACADEMY ONLINE · MUSIC INTERMEDIATE I</div><h1><a href="index.html" title="Back to the Fall map">Lesson 1 · Meet Mozart</a></h1><div class="meta">Week 11 · The Staff Quest · Lesson 1 of 2 · 10 points · about 20 minutes</div></div>
+<div class="tools"><button class="btn ghost" id="fs-btn">⛶ Full screen</button></div></header>
+<div class="progress"><div class="bar"><div class="fill"></div></div><nav class="path"></nav></div>
+<main>
+<div id="optima-read-aloud">
+<style>
+    #optima-read-aloud { background: linear-gradient(135deg, #E8F6FB 0%, #F4F9FC 100%); border: 1px solid #C5DCE5; border-left: 5px solid #2196D0; border-radius: 8px; padding: 14px 18px; margin: 0 0 20px 0; }
+    #optima-read-aloud .ora-kicker { font-size: 11px; color: #1B6A94; letter-spacing: 0.4px; margin-bottom: 10px; }
+    #optima-read-aloud .ora-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    #optima-read-aloud .ora-controls button { border-radius: 8px; padding: 8px 16px; font-size: 14px; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+    #ora-play { background: #0E1C42; color: #FFFFFF; border: 1.5px solid #0E1C42; }
+    #ora-play:hover:enabled { background: #1B2D5E; }
+    #ora-play:disabled { background: #D0D9E8; border-color: #D0D9E8; color: #6b7a99; cursor: default; }
+    #ora-stop { background: #FFFFFF; color: #0E1C42; border: 1.5px solid #D0D9E8; }
+    #ora-stop:hover:enabled { background: #F4F6FA; border-color: #55C8E8; }
+    #ora-stop:disabled { color: #999; border-color: #E4E9F2; cursor: default; }
+    #optima-read-aloud .ora-speed { font-size: 12px; color: #6b7a99; display: flex; align-items: center; gap: 6px; }
+    #ora-rate { font-family: inherit; font-size: 13px; color: #0E1C42; border: 1.5px solid #D0D9E8; border-radius: 6px; padding: 5px 8px; background: #FFFFFF; }
+    #ora-status { font-size: 12px; color: #666; }
+    .ora-highlight { background: #FDF3E3 !important; box-shadow: inset 4px 0 0 #C7922C; border-radius: 4px; transition: background 0.2s; }
+</style>
+    <div class="ora-kicker">&#128266; READ ALOUD &mdash; LISTEN TO THIS PAGE</div>
+    <div class="ora-controls">
+        <button id="ora-play" type="button" aria-label="Listen to this page">&#9654;&#65039; Listen</button>
+        <button id="ora-stop" type="button" aria-label="Stop reading" disabled>&#9632; Stop</button>
+        <label class="ora-speed">Speed
+            <select id="ora-rate" aria-label="Reading speed">
+                <option value="0.8">Slower</option>
+                <option value="1" selected>Normal</option>
+                <option value="1.25">Faster</option>
+            </select>
+        </label>
+        <span id="ora-status" role="status" aria-live="polite"></span>
+    </div>
+<script>
+(function () {
+    "use strict";
+    var playBtn  = document.getElementById("ora-play");
+    var stopBtn  = document.getElementById("ora-stop");
+    var rateSel  = document.getElementById("ora-rate");
+    var statusEl = document.getElementById("ora-status");
+
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+        playBtn.disabled = true;
+        rateSel.disabled = true;
+        statusEl.textContent = "Read-aloud is not supported in this browser.";
+        return;
+    }
+
+    var LABEL_PLAY   = "▶️ Listen";
+    var LABEL_PAUSE  = "⏸️ Pause";
+    var LABEL_RESUME = "▶️ Resume";
+    var BLOCK_SEL = "p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, dt, dd, figcaption, div";
+    var SKIP_SEL  = "#optima-read-aloud, [data-ra-skip], button, script, style, select, noscript, iframe";
+
+    var queue = [];        // [{ el, text }] — one entry per sentence
+    var idx = 0;
+    var playing = false, paused = false, stopping = false;
+    var currentBlock = null;
+    var currentUtterance = null;  // held to dodge a Chrome garbage-collection bug
+
+    var voices = [];
+    function loadVoices() { voices = window.speechSynthesis.getVoices(); }
+    loadVoices();
+    if ("onvoiceschanged" in window.speechSynthesis) {
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+    function pickVoice() {
+        if (!voices.length) loadVoices();
+        var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
+        return en.filter(function (v) { return /natural/i.test(v.name); })[0]
+            || en.filter(function (v) { return /google us english/i.test(v.name); })[0]
+            || en.filter(function (v) { return v.default; })[0]
+            || en[0] || null;
+    }
+
+    function isVisible(el) {
+        return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    }
+
+    // Walk text nodes, attach each to its nearest block ancestor, split into sentences.
+    function collectQueue() {
+        var root = document.querySelector("[data-readaloud-root]")
+                || document.querySelector(".canvas-frame")
+                || document.body;
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+        var items = [];   // [{ el, text }] — one entry per block, in reading order
+        var node;
+        while ((node = walker.nextNode())) {
+            if (!/\S/.test(node.textContent)) continue;
+            var el = node.parentElement;
+            if (!el || el.closest(SKIP_SEL)) continue;
+            if (!isVisible(el)) continue;
+            var block = el.closest(BLOCK_SEL) || root;
+            var last = items[items.length - 1];
+            if (last && last.el === block) last.text += " " + node.textContent;
+            else items.push({ el: block, text: node.textContent });
+        }
+        var q = [];
+        items.forEach(function (item) {
+            var clean = item.text.replace(/\s+/g, " ").trim();
+            if (!clean) return;
+            var sentences = clean.match(/[^.!?]+[.!?]+[”"')\]]*\s*|[^.!?]+$/g) || [clean];
+            sentences.forEach(function (s) {
+                s = s.trim();
+                if (s) q.push({ el: item.el, text: s });
+            });
+        });
+        return q;
+    }
+
+    function highlight(el) {
+        if (el === currentBlock) return;
+        clearHighlight();
+        currentBlock = el;
+        if (el && el !== document.body) {
+            el.classList.add("ora-highlight");
+            try { el.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+        }
+    }
+    function clearHighlight() {
+        if (currentBlock) currentBlock.classList.remove("ora-highlight");
+        currentBlock = null;
+    }
+
+    function speakNext() {
+        if (idx >= queue.length) { finish("Finished reading this page."); return; }
+        var item = queue[idx];
+        highlight(item.el);
+        var u = new SpeechSynthesisUtterance(item.text);
+        u.rate = parseFloat(rateSel.value) || 1;
+        var v = pickVoice();
+        if (v) u.voice = v;
+        u.onend = function () {
+            if (stopping) return;
+            idx++;
+            speakNext();
+        };
+        u.onerror = function (e) {
+            if (stopping || e.error === "canceled" || e.error === "interrupted") return;
+            idx++;
+            speakNext();
+        };
+        currentUtterance = u;
+        window.speechSynthesis.speak(u);
+        statusEl.textContent = "Reading… " + (idx + 1) + " / " + queue.length;
+    }
+
+    function finish(message) {
+        playing = false;
+        paused = false;
+        clearHighlight();
+        playBtn.textContent = LABEL_PLAY;
+        stopBtn.disabled = true;
+        statusEl.textContent = message || "";
+        currentUtterance = null;
+    }
+
+    playBtn.addEventListener("click", function () {
+        if (playing && !paused) {
+            window.speechSynthesis.pause();
+            paused = true;
+            playBtn.textContent = LABEL_RESUME;
+            statusEl.textContent = "Paused";
+            return;
+        }
+        if (playing && paused) {
+            window.speechSynthesis.resume();
+            paused = false;
+            playBtn.textContent = LABEL_PAUSE;
+            statusEl.textContent = "Reading… " + (idx + 1) + " / " + queue.length;
+            return;
+        }
+        queue = collectQueue();
+        if (!queue.length) { statusEl.textContent = "Nothing to read on this page."; return; }
+        idx = 0;
+        stopping = false;
+        playing = true;
+        paused = false;
+        window.speechSynthesis.cancel();
+        playBtn.textContent = LABEL_PAUSE;
+        stopBtn.disabled = false;
+        speakNext();
+    });
+
+    stopBtn.addEventListener("click", function () {
+        stopping = true;
+        window.speechSynthesis.cancel();
+        finish("");
+    });
+
+    // Changing speed mid-read restarts the current sentence at the new rate.
+    rateSel.addEventListener("change", function () {
+        if (!playing || paused) return;
+        stopping = true;
+        window.speechSynthesis.cancel();
+        setTimeout(function () { stopping = false; speakNext(); }, 60);
+    });
+
+    window.addEventListener("pagehide", function () { window.speechSynthesis.cancel(); });
+})();
+</script>
+</div>
+<!-- ═══ END OPTIMA READ-ALOUD PLAYER ═══ -->
+
+<section class="tab" data-title="Meet Mozart">
+<h2>🎩 Meet Wolfgang Amadeus Mozart</h2>
+<div class="goals"><div class="gh">🎯 Today's goals</div><ul><li>I will be able to tell where and when Mozart lived.</li><li>I will be able to explain what a child prodigy is.</li><li>I will be able to name a famous piece by Mozart and what a symphony is.</li></ul></div>
+<div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w11-l1-m1"><b class="name">MS. MELODY</b>Today we travel back more than 250 years. There we meet a boy who could make music before most children can write a letter!</div></div>
+<p class="ainote">🤖 Ms. Melody is an AI tutor. Her picture and voice were made with AI, and her answers were written ahead of time for this lesson.</p><div class="act"><span class="num">1</span><h3>Your name</h3><input type="text" data-save="name" placeholder="Your first and last name"></div><figure class="museum"><img data-zoom="2.6" src="img/mozart-krafft.jpg" alt="Painting of Mozart in a red coat with gold trim, a white wig with side curls and a lace frill" style="max-height:420px"><figcaption>Mozart, painted by Barbara Krafft in 1819, many years after Mozart lived.<span class="cr">Barbara Krafft, Portrait of Wolfgang Amadeus Mozart, 1819. Public domain, via Wikimedia Commons. <a href="https://commons.wikimedia.org/wiki/File:Barbara_Krafft_-_Portr%C3%A4t_Wolfgang_Amadeus_Mozart_(1819).jpg" target="_blank" rel="noopener">Source</a></span></figcaption></figure>
+<div class="grid g2">
+<div class="card"><div class="word">Born 1756</div><p>In the city of <b>Salzburg</b>, in <b>Austria</b>.</p></div>
+<div class="card"><div class="word">Died 1791</div><p>In the city of <b>Vienna</b>. He was only 35, and he had written more than 600 pieces.</p></div></div>
+<h3>Listen: Mozart plays with a little tune</h3>
+<p>Mozart took a French tune that you may know as "Twinkle Twinkle Little Star." Then he changed it in twelve clever ways. Changes like these are called <b>variations</b>.</p>
+<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/tGSDVrnjDqI" title="Mozart: Twelve Variations on the Twinkle tune" allowfullscreen></iframe></div>
+<p class="credit"><a href="https://www.youtube.com/watch?v=tGSDVrnjDqI" target="_blank" rel="noopener">▶ Watch on YouTube</a> · Video hosted on YouTube. It belongs to its creator and is shared here for learning.</p>
+<div class="next"><button class="btn">Continue to His Music Room →</button></div>
+</section>
+
+<section class="tab" data-title="His Music Room">
+<h2>🕯️ Mozart's Music Room</h2>
+<div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w11-l1-m2"><b class="name">MS. MELODY</b>Open the door quietly. This is Mozart's music room. Turn to each wall and collect one fact you like.</div></div>
+<div class="act"><span class="num">2</span><h3>Step inside</h3>
+<p>Use <b>Turn left</b> and <b>Turn right</b>. Visit all four walls.</p>
+<div class="room3d" data-room="mozart" data-theme="study" data-title="Mozart's Music Room" data-obl-immersive="first-person 3D composer's study: turn to walls about a child prodigy, his travels, three famous works to hear, and the Classical period">
+<div class="wall" data-name="Child Prodigy"><p>A <b>prodigy</b> is a child who is very, very good at something at a young age.</p>
+<p><b>Age 5:</b> he wrote his first music.<br><b>Age 6:</b> he played keyboard and violin for important people.<br><b>Age 12:</b> he had written an opera.</p>
+<p>His father, <b>Leopold</b>, a violinist and composer, was his teacher.</p></div>
+<div class="wall" data-name="The Travels"><p>Young Mozart and his sister <b>Nannerl</b> rode in bumpy carriages to play for kings and queens. Tap a city.</p>
+<div id="cities" style="text-align:center"></div><div class="fb ok" id="citysay" style="text-align:center">Your trip starts at home.</div></div>
+<div class="wall" data-name="Famous Works"><p><b>Eine Kleine Nachtmusik</b> means "A Little Night Music."</p><button class="btn green" id="night">▶ Hear its first notes</button>
+<p><b>Symphony No. 40</b> in G minor starts with a hurrying tune.</p><button class="btn green" id="forty">▶ Hear its first notes</button>
+<p><b>The Magic Flute</b> is an <b>opera</b>: a play where the story is sung.</p></div>
+<div class="wall" data-name="Classical Time"><p>Mozart lived in the <b>Classical period</b>. Its music is often clear and balanced, like a neat garden.</p>
+<div class="chips"><span class="chip">Baroque</span><span class="chip" style="background:var(--purple-l);font-weight:800">Classical ★ Mozart</span><span class="chip">Romantic</span></div>
+<p><b>Symphony:</b> a long piece for a whole orchestra.<br><b>Sonata:</b> a piece for one or two instruments.<br><b>Opera:</b> a sung play.</p></div>
+</div></div>
+<div class="next"><button class="btn">Continue to What I Found →</button></div>
+</section>
+
+<section class="tab" data-title="What I Found">
+<h2>🔎 Check what you found</h2>
+<div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w11-l1-m3"><b class="name">MS. MELODY</b>You toured the whole room. Now show what you remember!</div></div>
+<div class="act g"><span class="num">3</span><h3>His story</h3>
+<p>In what country was Mozart born?</p>
+<div class="choice" data-q="country" data-label="Mozart's home country" data-ans="Austria" data-ok="Yes! He was born in Salzburg, Austria." data-no="Think about the city of Salzburg. Which country is it in?"><button>France</button><button>Austria</button><button>England</button><button>Spain</button></div>
+<p>A child who is very good at something at a young age is called a ...</p>
+<div class="choice" data-q="prodigy" data-label="Word for a very gifted child" data-ans="prodigy" data-ok="Right! Mozart was a child prodigy." data-no="The other words are kinds of music."><button>sonata</button><button>symphony</button><button>prodigy</button><button>opera</button></div></div>
+<div class="act"><span class="num">4</span><h3>His music</h3>
+<p>Which of these is a famous piece by Mozart?</p>
+<div class="choice" data-q="work" data-label="A famous piece by Mozart" data-ans="Eine Kleine Nachtmusik" data-ok="Yes! Its name means A Little Night Music." data-no="Which one did you hear on the Famous Works wall?"><button>The Star-Spangled Banner</button><button>Happy Birthday</button><button>Eine Kleine Nachtmusik</button></div>
+<p>What is a symphony?</p>
+<div class="choice" data-q="symphony" data-label="What a symphony is" data-ans="A long piece for a whole orchestra" data-ok="Yes! A symphony uses the whole orchestra." data-no="Think of many instruments playing together for a long time."><button>A short song for one singer</button><button>A long piece for a whole orchestra</button><button>A child who plays very well</button></div></div>
+<h3>Hear the whole orchestra: Symphony No. 40</h3>
+<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/N1cexwLOvtY" title="Mozart: Symphony No. 40 in G minor" allowfullscreen></iframe></div>
+<p class="credit"><a href="https://www.youtube.com/watch?v=N1cexwLOvtY" target="_blank" rel="noopener">▶ Watch on YouTube</a> · Video hosted on YouTube. It belongs to its creator and is shared here for learning.</p>
+<h3>Watch a young player</h3>
+<p>Here a six year old plays a Mozart piano sonata.</p>
+<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/1gRxxt4fYO4" title="A young pianist plays a Mozart piano sonata" allowfullscreen></iframe></div>
+<p class="credit"><a href="https://www.youtube.com/watch?v=1gRxxt4fYO4" target="_blank" rel="noopener">▶ Watch on YouTube</a> · Video hosted on YouTube. It belongs to its creator and is shared here for learning.</p><details class="ask"><summary>💬 Ask Ms. Melody</summary><div class="qs"><button data-a="It comes from words that mean love of God. His family often called him Wolferl when he was little.">What does Amadeus mean?</button><button data-a="Yes. Nannerl was a very fine keyboard player who performed with her brother on their trips.">Did Nannerl play too?</button><button data-a="No. To hear music, people had to be in the room while someone played or sang it.">Did they have recordings then?</button><button data-a="Not always. As a grown-up in Vienna he worked very hard to earn money with his music.">Was it easy to be a composer?</button></div><div class="ans"></div></details>
+<div class="next"><button class="btn">Continue to My Notes →</button></div>
+</section>
+
+<section class="tab" data-title="My Notes">
+<h2>📝 My Mozart notes</h2>
+<div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w11-l1-m4"><b class="name">MS. MELODY</b>What a guest you met! Share one thing in your own words.</div></div>
+<div class="act g"><span class="num">5</span><h3>Write one interesting fact about Mozart, or name a piece you discovered and why you liked it.</h3>
+<textarea id="ans-fact" data-save="fact" data-label="My Mozart fact or piece" placeholder="One thing I learned is ..."></textarea>
+<h3>What can we learn from a composer who lived long ago?</h3>
+<textarea id="ans-learn" data-save="learn" data-label="What we can learn from a composer long ago" placeholder="We can learn ..."></textarea></div>
+
+<div class="act"><span class="num">6</span><h3>Before you turn in</h3><div class="checklist"><label><input type="checkbox"> I visited all four walls of the music room.</label><label><input type="checkbox"> I listened to Mozart music.</label><label><input type="checkbox"> I wrote two answers.</label></div><button class="btn green" id="pdfBtn">📄 Save my PDF</button></div>
+<div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w11-l1-m5"><b class="name">MS. MELODY</b>Mozart has been gone for a very long time, yet people still love this music. Good music lasts!</div></div>
+</section>
+</main>
+<footer>Music Intermediate I · Optima Academy Online · Academic Design and Curriculum · Sounds on this page are made by your browser. Videos belong to their creators.</footer>
+<script src="kit.js"></script><script src="fall.js"></script>
+<script>
+const TR=[['Salzburg','Home! Mozart was born here in 1756.'],['Munich','In 1762 the children played for a ruler here.'],['Vienna','They played for the Empress. Later, Mozart lived here as a grown-up.'],['Paris','The family visited France on a long tour.'],['London','In England the boy played for the King and Queen.']];
+TR.forEach(([c,s])=>{const b=document.createElement('button');b.className='btn ghost';b.textContent='🐎 '+c;b.onclick=()=>{document.getElementById('citysay').textContent=s;click(true);};document.getElementById('cities').appendChild(b);});
+const play=list=>list.forEach(([f,t,d])=>setTimeout(()=>tone(f,d),t*1000));
+document.getElementById('night').onclick=()=>play([[783.99,0,.4],[587.33,.66,.2],[783.99,.88,.4],[587.33,1.54,.2],[783.99,1.76,.2],[587.33,1.98,.2],[783.99,2.2,.2],[987.77,2.42,.2],[1174.66,2.64,.6]]);
+document.getElementById('forty').onclick=()=>{const l=[];let t=0;for(let r=0;r<3;r++){l.push([622.25,t,.18],[587.33,t+.2,.18],[587.33,t+.4,.35]);t+=.8;}l.push([932.33,t,.7]);play(l);};
+</script>
+<script type="application/json" id="obl-config">{"subject": "other", "lesson": "5013090-w11-l1-meet-mozart", "title": "Lesson 1 · Meet Mozart", "grading": {"points": 10}, "pad": {"paper": "lined", "required": false}}</script>
+<!-- OBL:start -->
+<link rel="stylesheet" href="obl/obl.css">
+<script src="obl/obl.js"></script>
+<script src="obl/obl-pad.js"></script>
+<!-- OBL:end -->
+<script type="application/json" id="optima-standards">{"schema":"optima-standards-inpage/1","course":"5013090","tagged":"2026-12-31","frameworks":[{"id":"fl","state":"FL","label":"Florida Course Standards (B.E.S.T. / NGSSS via CPALMS)"},{"id":"tx","state":"TX","label":"TEKS"},{"id":"al","state":"AL","label":"Alabama Course of Study"},{"id":"ar","state":"AR","label":"Arkansas Academic Standards"},{"id":"mo","state":"MO","label":"Missouri Learning Standards"}],"item":[{"fw":"fl","code":"MU.3.H.1.2","role":"assess"},{"fw":"tx","code":"117.112(b)(5)(B)","role":"teach"}],"blocks":{"your-name":{"hash":"a2c492f54b93","tags":[{"fw":"fl","code":"MU.3.H.1.2","role":"teach"}]},"step-inside":{"hash":"e93e0fb530b6","tags":[{"fw":"fl","code":"MU.3.H.1.2","role":"teach"},{"fw":"tx","code":"117.112(b)(5)(B)","role":"teach"}]},"his-music":{"hash":"85292bacb6ed","tags":[{"fw":"fl","code":"MU.3.H.1.2","role":"assess"}]},"ask-ms-melody":{"hash":"66d2f36bdff6","tags":[{"fw":"fl","code":"MU.3.H.1.2","role":"assess"}]}}}</script>
+</body></html>

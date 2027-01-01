@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 2 · Chords and Accompaniment</title>
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="fall.css">
+<style>
+.layers{max-width:460px;margin:14px auto;display:flex;flex-direction:column;gap:6px}
+.layer{border-radius:14px;padding:12px;text-align:center;font-weight:800;font-size:19px}
+.layer.top1{background:var(--purple-l);border:3px solid var(--purple);color:var(--navy)}
+.layer.bot{background:var(--green-l);border:3px solid var(--green);color:var(--navy);padding:22px 12px}
+.bars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.bar2{border:3px solid var(--line);border-radius:14px;background:#fff;padding:8px 4px;text-align:center}
+.bar2.now{border-color:var(--green);box-shadow:0 0 0 4px var(--green-l)}
+.bar2 b{display:block;color:var(--navy);font-size:15px}
+.bar2 .tn{font-size:13px;color:#6b4e9e;margin:2px 0 6px}
+.bar2 button{display:block;width:100%;margin:4px 0;border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 0;font:inherit;cursor:pointer;color:var(--navy)}
+.bar2 button.on{background:var(--green-l);border-color:var(--green);font-weight:800}
+@media (max-width:640px){.bars{grid-template-columns:repeat(2,1fr)}}
+.g3x{grid-template-columns:repeat(3,1fr)}
+@media (max-width:700px){.g3x{grid-template-columns:1fr}}
+.hkeys{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.hkeys button{width:52px;height:96px;border:3px solid var(--purple);background:#fff;border-radius:8px 8px 12px 12px;font-family:inherit;font-weight:800;font-size:20px;color:var(--navy);cursor:pointer}
+.hkeys button.on{background:var(--purple-l);border-color:var(--green)}
+.card img.inst{height:260px;width:auto;max-width:100%}
+</style></head>
+<body data-lesson="mi1s1-w05-l2">
+<header class="top"><div><div class="brand">OPTIMA ACADEMY ONLINE · MUSIC INTERMEDIATE I</div><h1><a href="index.html" title="Back to the Fall map">Lesson 2 · Chords and Accompaniment</a></h1><div class="meta">Week 5 · The Music Makers' Workshop · Lesson 2 of 2 · 10 points · about 20 minutes</div></div>
+<div class="tools"><button class="btn ghost" id="fs-btn">⛶ Full screen</button></div></header>
+<div class="progress"><div class="bar"><div class="fill"></div></div><nav class="path"></nav></div>
+<main>
+<div id="optima-read-aloud">
+<style>
+    #optima-read-aloud { background: linear-gradient(135deg, #E8F6FB 0%, #F4F9FC 100%); border: 1px solid #C5DCE5; border-left: 5px solid #2196D0; border-radius: 8px; padding: 14px 18px; margin: 0 0 20px 0; }
+    #optima-read-aloud .ora-kicker { font-size: 11px; color: #1B6A94; letter-spacing: 0.4px; margin-bottom: 10px; }
+    #optima-read-aloud .ora-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    #optima-read-aloud .ora-controls button { border-radius: 8px; padding: 8px 16px; font-size: 14px; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+    #ora-play { background: #0E1C42; color: #FFFFFF; border: 1.5px solid #0E1C42; }
+    #ora-play:hover:enabled { background: #1B2D5E; }
+    #ora-play:disabled { background: #D0D9E8; border-color: #D0D9E8; color: #6b7a99; cursor: default; }
+    #ora-stop { background: #FFFFFF; color: #0E1C42; border: 1.5px solid #D0D9E8; }
+    #ora-stop:hover:enabled { background: #F4F6FA; border-color: #55C8E8; }
+    #ora-stop:disabled { color: #999; border-color: #E4E9F2; cursor: default; }
+    #optima-read-aloud .ora-speed { font-size: 12px; color: #6b7a99; display: flex; align-items: center; gap: 6px; }
+    #ora-rate { font-family: inherit; font-size: 13px; color: #0E1C42; border: 1.5px solid #D0D9E8; border-radius: 6px; padding: 5px 8px; background: #FFFFFF; }
+    #ora-status { font-size: 12px; color: #666; }
+    .ora-highlight { background: #FDF3E3 !important; box-shadow: inset 4px 0 0 #C7922C; border-radius: 4px; transition: background 0.2s; }
+</style>
+    <div class="ora-kicker">&#128266; READ ALOUD &mdash; LISTEN TO THIS PAGE</div>
+    <div class="ora-controls">
+        <button id="ora-play" type="button" aria-label="Listen to this page">&#9654;&#65039; Listen</button>
+        <button id="ora-stop" type="button" aria-label="Stop reading" disabled>&#9632; Stop</button>
+        <label class="ora-speed">Speed
+            <select id="ora-rate" aria-label="Reading speed">
+                <option value="0.8">Slower</option>
+                <option value="1" selected>Normal</option>
+                <option value="1.25">Faster</option>
+            </select>
+        </label>
+        <span id="ora-status" role="status" aria-live="polite"></span>
+    </div>
+<script>
+(function () {
+    "use strict";
+    var playBtn  = document.getElementById("ora-play");
+    var stopBtn  = document.getElementById("ora-stop");
+    var rateSel  = document.getElementById("ora-rate");
+    var statusEl = document.getElementById("ora-status");
+
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+        playBtn.disabled = true;
+        rateSel.disabled = true;
+        statusEl.textContent = "Read-aloud is not supported in this browser.";
+        return;
+    }
+
+    var LABEL_PLAY   = "▶️ Listen";
+    var LABEL_PAUSE  = "⏸️ Pause";
+    var LABEL_RESUME = "▶️ Resume";
+    var BLOCK_SEL = "p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, dt, dd, figcaption, div";
+    var SKIP_SEL  = "#optima-read-aloud, [data-ra-skip], button, script, style, select, noscript, iframe";
+
+    var queue = [];        // [{ el, text }] — one entry per sentence
+    var idx = 0;
+    var playing = false, paused = false, stopping = false;
+    var currentBlock = null;
+    var currentUtterance = null;  // held to dodge a Chrome garbage-collection bug
+
+    var voices = [];
+    function loadVoices() { voices = window.speechSynthesis.getVoices(); }
+    loadVoices();
+    if ("onvoiceschanged" in window.speechSynthesis) {
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+    function pickVoice() {
+        if (!voices.length) loadVoices();
+        var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
+        return en.filter(function (v) { return /natural/i.test(v.name); })[0]
+            || en.filter(function (v) { return /google us english/i.test(v.name); })[0]
+            || en.filter(function (v) { return v.default; })[0]
+            || en[0] || null;
+    }
+
+    function isVisible(el) {
+        return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    }
+
+    // Walk text nodes, attach each to its nearest block ancestor, split into sentences.
+    function collectQueue() {
+        var root = document.querySelector("[data-readaloud-root]")
+                || document.querySelector(".canvas-frame")
+                || document.body;
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+        var items = [];   // [{ el, text }] — one entry per block, in reading order
+        var node;
+        while ((node = walker.nextNode())) {
+            if (!/\S/.test(node.textContent)) continue;
+            var el = node.parentElement;
+            if (!el || el.closest(SKIP_SEL)) continue;
+            if (!isVisible(el)) continue;
+            var block = el.closest(BLOCK_SEL) || root;
+            var last = items[items.length - 1];
+            if (last && last.el === block) last.text += " " + node.textContent;
+            else items.push({ el: block, text: node.textContent });
+        }
+        var q = [];
+        items.forEach(function (item) {
+            var clean = item.text.replace(/\s+/g, " ").trim();
+            if (!clean) return;
+            var sentences = clean.match(/[^.!?]+[.!?]+[”"')\]]*\s*|[^.!?]+$/g) || [clean];
+            sentences.forEach(function (s) {
+                s = s.trim();
+                if (s) q.push({ el: item.el, text: s });
+            });
+        });
+        return q;
+    }
+
+    function highlight(el) {
+        if (el === currentBlock) return;
+        clearHighlight();
+        currentBlock = el;
+        if (el && el !== document.body) {
+            el.classList.add("ora-highlight");
+            try { el.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+        }
+    }
+    function clearHighlight() {
+        if (currentBlock) currentBlock.classList.remove("ora-highlight");
+        currentBlock = null;
+    }
+
+    function speakNext() {
+        if (idx >= queue.length) { finish("Finished reading this page."); return; }
+        var item = queue[idx];
+        highlight(item.el);
+        var u = new SpeechSynthesisUtterance(item.text);
+        u.rate = parseFloat(rateSel.value) || 1;
+        var v = pickVoice();
+        if (v) u.voice = v;
+        u.onend = function () {
+            if (stopping) return;
+            idx++;
+            speakNext();
+        };
+        u.onerror = function (e) {
+            if (stopping || e.error === "canceled" || e.error === "interrupted") return;
+            idx++;
+            speakNext();
+        };
+        currentUtterance = u;
+        window.speechSynthesis.speak(u);
+        statusEl.textContent = "Reading… " + (idx + 1) + " / " + queue.length;
+    }
+
+    function finish(message) {
+        playing = false;
+        paused = false;
+        clearHighlight();
+        playBtn.textContent = LABEL_PLAY;
+        stopBtn.disabled = true;
+        statusEl.textContent = message || "";
+        currentUtterance = null;
+    }
+
+    playBtn.addEventListener("click", function () {
+        if (playing && !paused) {
+            window.speechSynthesis.pause();
+            paused = true;
+            playBtn.textContent = LABEL_RESUME;
+            statusEl.textContent = "Paused";
+            return;
+        }
+        if (playing && paused) {
+            window.speechSynthesis.resume();
+            paused = false;
+            playBtn.textContent = LABEL_PAUSE;
+            statusEl.textContent = "Reading… " + (idx + 1) + " / " + queue.length;
+            return;
+        }
+        queue = collectQueue();
+        if (!queue.length) { statusEl.textContent = "Nothing to read on this page."; return; }
+        idx = 0;
+        stopping = false;
+        playing = true;
+        paused = false;
+        window.speechSynthesis.cancel();
+        playBtn.textContent = LABEL_PAUSE;
+        stopBtn.disabled = false;
+        speakNext();
+    });
+
+    stopBtn.addEventListener("click", function () {
+        stopping = true;
+        window.speechSynthesis.cancel();
+        finish("");
+    });
+
+    // Changing speed mid-read restarts the current sentence at the new rate.
+    rateSel.addEventListener("change", function () {
+        if (!playing || paused) return;
+        stopping = true;
+        window.speechSynthesis.cancel();
+        setTimeout(function () { stopping = false; speakNext(); }, 60);
+    });
+
+    window.addEventListener("pagehide", function () { window.speechSynthesis.cancel(); });
+})();
+</script>
+</div>
+<!-- ═══ END OPTIMA READ-ALOUD PLAYER ═══ -->
+
+
+<section class="tab" data-title="Helpers">
+  <h2>🤝 Helpers under the tune</h2>
+  <div class="goals"><div class="gh">🎯 Today's goals</div><ul><li>I will be able to explain what accompaniment does for a melody.</li><li>I will be able to name instruments that can play a whole chord.</li><li>I will be able to play chords under a tune and explain what harmony is.</li></ul></div>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w05-l2-m1"><b class="name">MS. MELODY</b>A tune can sing alone. It can also have helpers underneath that hold it up. Let's hear the difference!</div></div>
+  <p class="ainote">🤖 Ms. Melody is an AI tutor. Her picture and voice were made with AI, and her answers were written ahead of time for this lesson.</p>
+  <div class="act"><span class="num">1</span><h3>Your name</h3><input type="text" data-save="name" placeholder="Your first and last name"></div>
+  <p>When a <b>chord</b> (notes played together) sits under a melody to support it, we call it the <b>accompaniment</b>.</p>
+  <div class="layers" aria-label="A picture of a melody on top and chords underneath"><div class="layer top1">🎤 Melody: the tune on top</div><div class="layer bot">🎹 Accompaniment: chords underneath</div></div>
+  <div class="act g"><span class="num">2</span><h3>Listen to both</h3>
+    <button class="btn" id="caA">▶ Version A</button> <button class="btn green" id="caB">▶ Version B</button>
+    <p>Which version has an accompaniment?</p>
+    <div class="choice" data-q="which" data-label="Version with accompaniment" data-ans="Version B" data-ok="Yes! Chords played under the tune are the accompaniment." data-no="Listen for extra notes playing underneath."><button>Version A</button><button>Version B</button><button>Both the same</button></div>
+    <p>What do we call the chords that support a melody?</p>
+    <div class="choice" data-q="name" data-label="Name for the supporting chords" data-ans="Accompaniment" data-ok="Right! The accompaniment supports the melody." data-no="It is not about the beat or the speed. It is the helping part under the tune."><button>Drumbeat</button><button>Tempo</button><button>Accompaniment</button><button>Rest</button></div>
+  </div>
+  <div class="next"><button class="btn">Continue to Guitar and Piano →</button></div>
+</section>
+
+<section class="tab" data-title="Guitar and Piano">
+  <h2>🎸 Guitar and piano</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w05-l2-m2"><b class="name">MS. MELODY</b>Some instruments can play many notes at once. A guitar strums them. A piano presses them. Try both!</div></div>
+  <div class="grid g2">
+    <div class="card"><img class="inst" src="img/guitar-benedid-met.jpg" alt="An old wooden guitar with a round sound hole"><div class="word">Guitar</div><p>Strum the strings and many notes ring together.</p><button class="btn" id="caStrum">▶ Strum a chord</button></div>
+    <div class="card"><img class="inst" src="img/piano-cristofori-met.jpg" alt="A very old grand piano with a black lid propped open"><div class="word">Piano</div><p>Press several keys at once.</p><button class="btn green" onclick="playChord(['C4','E4','G4'],1.8)">▶ Press a chord</button></div>
+  </div>
+  <p class="cr" style="text-align:center;font-size:12.5px;color:#8a7a5a">Guitar by Joseph Benedid, 1787. Grand piano by Bartolomeo Cristofori, 1720, one of the earliest pianos still around. The Metropolitan Museum of Art, public domain: <a href="https://www.metmuseum.org/art/collection/search/503430" target="_blank" rel="noopener">guitar</a>, <a href="https://www.metmuseum.org/art/collection/search/501788" target="_blank" rel="noopener">piano</a>.</p>
+  <div class="act"><span class="num">3</span><h3>Check your ears and eyes</h3>
+    <p>Which of these can play a whole chord all by itself?</p>
+    <div class="choice" data-q="chordinst" data-label="Instrument that plays a whole chord" data-ans="Guitar" data-ok="Yes! A guitar can strum many notes at once." data-no="Think of an instrument with several strings you strum."><button>Whistle</button><button>Triangle</button><button>Drum</button><button>Guitar</button></div>
+    <p>A C chord uses the notes C, E and G. How many notes sound at once?</p>
+    <div class="choice" data-q="three" data-label="Notes in a C chord" data-ans="3" data-ok="Yes! Three notes stacked make this chord." data-no="Count the letters: C, E, G."><button>1</button><button>2</button><button>3</button><button>4</button></div>
+  </div>
+  <h3>Watch: instruments playing harmony</h3>
+  <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/-OX1FyfZHWM" title="Instruments playing harmony" allowfullscreen></iframe></div>
+  <p class="credit"><a href="https://www.youtube.com/watch?v=-OX1FyfZHWM" target="_blank" rel="noopener">▶ Watch on YouTube</a> · Video hosted on YouTube. It belongs to its creator and is shared here for learning.</p>
+  <h3>Watch: people singing in harmony</h3>
+  <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/UZNO13xKAPY" title="Tips for singing in harmony" allowfullscreen></iframe></div>
+  <p class="credit"><a href="https://www.youtube.com/watch?v=UZNO13xKAPY" target="_blank" rel="noopener">▶ Watch on YouTube</a> · Video hosted on YouTube. It belongs to its creator and is shared here for learning.</p>
+  <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/m4VGPIZ_wwo" title="Voices blending in harmony" allowfullscreen></iframe></div>
+  <p class="credit"><a href="https://www.youtube.com/watch?v=m4VGPIZ_wwo" target="_blank" rel="noopener">▶ Watch on YouTube</a> · Video hosted on YouTube. It belongs to its creator and is shared here for learning.</p>
+  <div class="next"><button class="btn">Continue to My Harmony →</button></div>
+</section>
+
+<section class="tab" data-title="My Harmony">
+  <h2>🎼 Make your own harmony</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w05-l2-m3"><b class="name">MS. MELODY</b>Now you choose the helpers! Pick a chord for each part of the tune. There is no wrong pick, so trust your ears.</div></div>
+  <div class="grid g3x">
+    <div class="card"><div class="word">C chord</div><div id="chC"></div><p>C, E, G</p><button class="btn" onclick="playChord(['C4','E4','G4'])">▶ Hear C</button></div>
+    <div class="card"><div class="word">F chord</div><div id="chF"></div><p>F, A, C</p><button class="btn" onclick="playChord(['F4','A4','C5'])">▶ Hear F</button></div>
+    <div class="card"><div class="word">G chord</div><div id="chG"></div><p>G, B, D</p><button class="btn" onclick="playChord(['G4','B4','D5'])">▶ Hear G</button></div>
+  </div>
+  <div class="act"><span class="num">4</span><h3>My accompaniment</h3>
+    <p>Choose C, F or G under each part. Then play it all.</p>
+    <div class="bars" id="caBars"></div>
+    <div style="text-align:center"><button class="btn green" id="caSong">▶ Play tune and chords</button></div>
+  </div>
+  <div class="act g"><span class="num">5</span><h3>My harmony show</h3>
+    <p>Pick two or three keys. Press play and hold your own note with it by singing "ahh".</p>
+    <div class="hkeys" id="caKeys"><button type="button">C</button><button type="button">D</button><button type="button">E</button><button type="button">F</button><button type="button">G</button><button type="button">A</button></div>
+    <div style="text-align:center"><button class="btn green" id="caShow">▶ Play my harmony</button></div>
+    <div class="fb" id="caSay" style="text-align:center"></div>
+    <p>What is harmony? Tell it in your own words.</p>
+    <textarea id="ans-explain" data-save="explain" data-label="What harmony is, in my own words" placeholder="Harmony is ..."></textarea>
+  </div>
+  <details class="ask"><summary>💬 Ask Ms. Melody</summary><div class="qs"><button data-a="Start with the C chord. It often feels like home. Try ending your tune there and hear how it rests.">Which chord should I end on?</button><button data-a="Often one piano player or one guitar player does it. Sometimes a whole band plays together to support a singer.">Who plays accompaniment?</button><button data-a="A piano has many keys, so your fingers can press several at once. That makes it great for harmony.">Why is the piano good for chords?</button></div><div class="ans"></div></details>
+  <div class="next"><button class="btn">Continue to My Notes →</button></div>
+</section>
+
+<section class="tab" data-title="My Notes">
+  <h2>📝 My chord notes</h2>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w05-l2-m4"><b class="name">MS. MELODY</b>Remember the tune by itself, and then the tune with its helpers. What changed? Write what you heard in your own words.</div></div>
+  <div class="act g"><span class="num">6</span>
+    <h3>What did the accompaniment do for the melody?</h3>
+    <textarea id="ans-help" data-save="help" data-label="What the accompaniment did" placeholder="With chords under it, the melody sounded ..."></textarea>
+    <h3>Is anything about chords or accompaniment still a little fuzzy? Write it, or write "none."</h3>
+    <textarea id="ans-fuzzy" data-save="fuzzy" data-label="What is still fuzzy" placeholder="I still wonder ..."></textarea>
+  </div>
+  <div class="act"><span class="num">7</span><h3>Before you turn in</h3>
+    <div class="checklist"><label><input type="checkbox"> I heard a tune with and without chords.</label><label><input type="checkbox"> I chose chords for my tune.</label><label><input type="checkbox"> I played two or more notes together.</label><label><input type="checkbox"> I explained what harmony is.</label></div>
+    <button class="btn green" id="pdfBtn">📄 Save my PDF</button>
+  </div>
+  <div class="melody"><div class="avatar">♪</div><div class="bubble" data-voice="w05-l2-m5"><b class="name">MS. MELODY</b>What a lovely band you built! Now when you hear a song, listen underneath for the helpers.</div></div>
+</section>
+</main>
+<footer>Music Intermediate I · Optima Academy Online · Academic Design and Curriculum · Sounds on this page are made by your browser. Videos belong to their creators.</footer>
+<script src="kit.js"></script><script src="fall.js"></script>
+<script>
+/* a chord picture: three noteheads stacked on one stem */
+function caStack(ids){const p={C4:-2,E4:0,F4:1,G4:2,A4:3,B4:4,C5:5,D5:6};let s='<svg viewBox="0 0 160 140" style="width:100%;max-width:170px" role="img" aria-label="A chord of three notes on a staff">';
+  for(let k=0;k<5;k++)s+='<line x1="8" x2="152" y1="'+(100-16*k)+'" y2="'+(100-16*k)+'" stroke="#14284b" stroke-width="2"/>';
+  s+='<text x="10" y="118" font-size="88" fill="#14284b" font-family="Segoe UI Symbol,Noto Music,serif">\u{1D11E}</text>';
+  ids.forEach(n=>{const y=100-8*p[n];if(p[n]<=-2)s+='<line x1="88" x2="122" y1="116" y2="116" stroke="#14284b" stroke-width="2"/>';s+='<ellipse cx="105" cy="'+y+'" rx="11" ry="8" fill="#6b4e9e"/>';});
+  return s+'</svg>';}
+document.getElementById('chC').innerHTML=caStack(['C4','E4','G4']);
+document.getElementById('chF').innerHTML=caStack(['F4','A4','C5']);
+document.getElementById('chG').innerHTML=caStack(['G4','B4','D5']);
+const caTune=[['E4','G4','E4','G4'],['F4','A4','F4','A4'],['G4','B4','D5','B4'],['E4','D4','C4','C4']];
+const caChords={C:['C4','E4','G4'],F:['F4','A4','C5'],G:['G4','B4','D5']};
+const caLow=(names,secs)=>names.forEach(n=>tone(FR[n]/2,secs,.13));
+const caRun=(picks,step)=>{caTune.forEach((bar,b)=>{setTimeout(()=>{step&&step(b);if(picks)caLow(caChords[picks[b]],1.9);},b*2000);bar.forEach((n,i)=>setTimeout(()=>tone(FR[n],.48,.26),b*2000+i*500));});setTimeout(()=>step&&step(-1),8000);};
+document.getElementById('caA').onclick=()=>caRun(null);
+document.getElementById('caB').onclick=()=>caRun(['C','F','G','C']);
+const caKey=LID+':chords';
+let caPicks=JSON.parse(localStorage.getItem(caKey)||'["C","C","C","C"]');
+const caBox=document.getElementById('caBars');
+caTune.forEach((bar,b)=>{const d=document.createElement('div');d.className='bar2';d.innerHTML='<b>Part '+(b+1)+'</b><div class="tn">'+bar.map(n=>n[0]).join(' ')+'</div>';
+  ['C','F','G'].forEach(c=>{const btn=document.createElement('button');btn.type='button';btn.textContent=c+' chord';btn.className=caPicks[b]===c?'on':'';
+    btn.onclick=()=>{caPicks[b]=c;localStorage.setItem(caKey,JSON.stringify(caPicks));d.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===btn));playChord(caChords[c],.9);};
+    d.appendChild(btn);});
+  caBox.appendChild(d);});
+document.getElementById('caSong').onclick=()=>caRun(caPicks,b=>[...caBox.children].forEach((d,i)=>d.classList.toggle('now',i===b)));
+/* strum: use the recorded guitar clip if it is there, otherwise make the strum in the browser */
+document.getElementById('caStrum').onclick=()=>{if((window.VOICED||[]).includes('guitar-strum')){clip('guitar-strum');return;}[NOTE.C3,NOTE.E4/2,NOTE.G3,NOTE.C4,NOTE.E4].forEach((f,i)=>setTimeout(()=>pluck(f,.3),i*55));};
+const caKeyBtns=[...document.querySelectorAll('#caKeys button')];
+let caShown=JSON.parse(localStorage.getItem(LID+':keys')||'[]');
+caKeyBtns.forEach(b=>{if(caShown.includes(b.textContent))b.classList.add('on');b.onclick=()=>{b.classList.toggle('on');tone(FR[b.textContent+'4'],.5);caShown=caKeyBtns.filter(x=>x.classList.contains('on')).map(x=>x.textContent);localStorage.setItem(LID+':keys',JSON.stringify(caShown));};});
+document.getElementById('caShow').onclick=()=>{const say=document.getElementById('caSay');
+  if(caShown.length<2){say.textContent='Pick at least two keys so they sound together.';return;}
+  playChord(caShown.map(k=>k+'4'),3);say.textContent=caShown.join(' + ')+' sounding together. Sing "ahh" along!';};
+window.pdfExtra=()=>'<h3>My accompaniment</h3><p>'+caPicks.map((c,i)=>'Part '+(i+1)+': '+c+' chord').join(' · ')+'</p><h3>My harmony notes</h3><p>'+(caShown.join(' + ')||'(not picked yet)')+'</p>';
+</script>
+<script type="application/json" id="obl-config">{"subject": "other", "lesson": "5013090-w05-l2-chords-and-accompaniment", "title": "Lesson 2 · Chords and Accompaniment", "grading": {"points": 10}, "pad": {"paper": "lined", "required": false}}</script>
+<!-- OBL:start -->
+<link rel="stylesheet" href="obl/obl.css">
+<script src="obl/obl.js"></script>
+<script src="obl/obl-pad.js"></script>
+<!-- OBL:end -->
+<script type="application/json" id="optima-standards">{"schema":"optima-standards-inpage/1","course":"5013090","tagged":"2026-12-31","frameworks":[{"id":"fl","state":"FL","label":"Florida Course Standards (B.E.S.T. / NGSSS via CPALMS)"},{"id":"tx","state":"TX","label":"TEKS"},{"id":"al","state":"AL","label":"Alabama Course of Study"},{"id":"ar","state":"AR","label":"Arkansas Academic Standards"},{"id":"mo","state":"MO","label":"Missouri Learning Standards"}],"item":[{"fw":"tx","code":"117.112(b)(4)(C)","role":"practice"},{"fw":"mo","code":"MU:Cr1A.3b","role":"practice"}],"blocks":{"your-name":{"hash":"f8be1cc1c2bf","tags":[{"fw":"tx","code":"117.112(b)(4)(C)","role":"teach"}]},"c-e-g":{"hash":"33dd3e0a6869","tags":[{"fw":"tx","code":"117.112(b)(4)(C)","role":"practice"},{"fw":"mo","code":"MU:Cr1A.3b","role":"practice"}]}}}</script>
+</body></html>
