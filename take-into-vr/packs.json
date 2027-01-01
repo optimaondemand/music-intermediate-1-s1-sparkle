@@ -6,6 +6,7 @@
    "week": 1,
    "lesson": 1,
    "title": "Lesson 1 · Welcome to Music: The Five Keys",
+   "heading": "Week 1 Lesson 1",
    "folder": "Week 1/Lesson 1",
    "activities": [
     {
@@ -35,6 +36,7 @@
    "week": 2,
    "lesson": 1,
    "title": "Lesson 1 · Expressive Qualities: Loud, Soft, Fast, Slow",
+   "heading": "Week 2 Lesson 1",
    "folder": "Week 2/Lesson 1",
    "activities": [
     {
@@ -55,6 +57,7 @@
    "week": 2,
    "lesson": 2,
    "title": "Lesson 2 · Tone Color and Listening Like a Musician",
+   "heading": "Week 2 Lesson 2",
    "folder": "Week 2/Lesson 2",
    "activities": [
     {
@@ -109,6 +112,7 @@
    "week": 3,
    "lesson": 3,
    "title": "Lesson 3 · Measures and 4/4 Time",
+   "heading": "Week 3 Lesson 3",
    "folder": "Week 3/Lesson 3",
    "activities": [
     {
@@ -127,6 +131,7 @@
    "week": 4,
    "lesson": 2,
    "title": "Lesson 2 · Make a Melody",
+   "heading": "Week 4 Lesson 2",
    "folder": "Week 4/Lesson 2",
    "activities": [
     {
@@ -145,6 +150,7 @@
    "week": 5,
    "lesson": 1,
    "title": "Lesson 1 · Harmony: Notes That Sound Together",
+   "heading": "Week 5 Lesson 1",
    "folder": "Week 5/Lesson 1",
    "activities": [
     {
@@ -174,6 +180,7 @@
    "week": 5,
    "lesson": 2,
    "title": "Lesson 2 · Chords and Accompaniment",
+   "heading": "Week 5 Lesson 2",
    "folder": "Week 5/Lesson 2",
    "activities": [
     {
@@ -198,6 +205,7 @@
    "week": 6,
    "lesson": 1,
    "title": "Lesson 1 · Dynamics from pp to ff",
+   "heading": "Week 6 Lesson 1",
    "folder": "Week 6/Lesson 1",
    "activities": [
     {
@@ -216,6 +224,7 @@
    "week": 7,
    "lesson": 1,
    "title": "Lesson 1 · Music History Detectives",
+   "heading": "Week 7 Lesson 1",
    "folder": "Week 7/Lesson 1",
    "activities": [
     {
@@ -240,6 +249,7 @@
    "week": 7,
    "lesson": 2,
    "title": "Lesson 2 · Guest Artist: Elvis Presley",
+   "heading": "Week 7 Lesson 2",
    "folder": "Week 7/Lesson 2",
    "activities": [
     {
@@ -260,6 +270,7 @@
    "week": 8,
    "lesson": 2,
    "title": "Lesson 2 · Tone: Every Pitch Has a Name",
+   "heading": "Week 8 Lesson 2",
    "folder": "Week 8/Lesson 2",
    "activities": [
     {
@@ -298,6 +309,7 @@
    "week": 9,
    "lesson": 2,
    "title": "Lesson 2 · Review: Expression, History and Tone",
+   "heading": "Week 9 Lesson 2",
    "folder": "Week 9/Lesson 2",
    "activities": [
     {
@@ -316,6 +328,7 @@
    "week": 10,
    "lesson": 1,
    "title": "Lesson 1 · The Staff and the Treble Clef",
+   "heading": "Week 10 Lesson 1",
    "folder": "Week 10/Lesson 1",
    "activities": [
     {
@@ -347,6 +360,7 @@
    "week": 10,
    "lesson": 2,
    "title": "Lesson 2 · Lines, Spaces and Ledger Lines",
+   "heading": "Week 10 Lesson 2",
    "folder": "Week 10/Lesson 2",
    "activities": [
     {
@@ -365,6 +379,7 @@
    "week": 11,
    "lesson": 1,
    "title": "Lesson 1 · Meet Mozart",
+   "heading": "Week 11 Lesson 1",
    "folder": "Week 11/Lesson 1",
    "activities": [
     {
@@ -394,6 +409,7 @@
    "week": 11,
    "lesson": 2,
    "title": "Lesson 2 · Quarter Notes and Quarter Rests",
+   "heading": "Week 11 Lesson 2",
    "folder": "Week 11/Lesson 2",
    "activities": [
     {
@@ -414,6 +430,7 @@
    "week": 12,
    "lesson": 3,
    "title": "Lesson 3 · Cumulative Review: The Review Road",
+   "heading": "Week 12 Lesson 3",
    "folder": "Week 12/Lesson 3",
    "activities": [
     {
@@ -443,6 +460,7 @@
    "week": 13,
    "lesson": 1,
    "title": "Lesson 1 · What Is Jazz?",
+   "heading": "Week 13 Lesson 1",
    "folder": "Week 13/Lesson 1",
    "activities": [
     {
@@ -481,6 +499,7 @@
    "week": 13,
    "lesson": 2,
    "title": "Lesson 2 · American Treasure: Louis Armstrong",
+   "heading": "Week 13 Lesson 2",
    "folder": "Week 13/Lesson 2",
    "activities": [
     {
@@ -501,6 +520,7 @@
    "week": 14,
    "lesson": 1,
    "title": "Lesson 1 · Dave Brubeck and Five Beats in a Bar",
+   "heading": "Week 14 Lesson 1",
    "folder": "Week 14/Lesson 1",
    "activities": [
     {
@@ -519,6 +539,7 @@
    "week": 14,
    "lesson": 2,
    "title": "Lesson 2 · Music Reading Review Challenge",
+   "heading": "Week 14 Lesson 2",
    "folder": "Week 14/Lesson 2",
    "activities": [
     {
@@ -539,6 +560,7 @@
    "week": 15,
    "lesson": 2,
    "title": "Lesson 2 · Beethoven and the Fate Symphony",
+   "heading": "Week 15 Lesson 2",
    "folder": "Week 15/Lesson 2",
    "activities": [
     {
@@ -568,6 +590,7 @@
    "week": 16,
    "lesson": 1,
    "title": "Lesson 1 · Beethoven's Ninth and His Lasting Gift",
+   "heading": "Week 16 Lesson 1",
    "folder": "Week 16/Lesson 1",
    "activities": [
     {
@@ -603,6 +626,7 @@
    "week": 17,
    "lesson": 1,
    "title": "Lesson 1 · Pop Music: Verse, Chorus and Hook",
+   "heading": "Week 17 Lesson 1",
    "folder": "Week 17/Lesson 1",
    "activities": [
     {
@@ -621,6 +645,7 @@
    "week": 18,
    "lesson": 1,
    "title": "Lesson 1 · The Great Music Review",
+   "heading": "Week 18 Lesson 1",
    "folder": "Week 18/Lesson 1",
    "activities": [
     {
